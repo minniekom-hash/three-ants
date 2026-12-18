@@ -376,6 +376,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const B=n=>'฿'+Number(n||0).toLocaleString('th-TH');
 const tm=ts=>new Date(ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+const dt=ts=>new Date(ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const cl=(n,a,b)=>Math.max(a,Math.min(b,n)),TBL=12,now=()=>Date.now(),NT=()=>S.nTables||12;
 const elTxt=ts=>{const s=(now()-ts)/1000;if(s<45)return'เมื่อครู่';const m=Math.floor(s/60);return m<60?m+' นาที':Math.floor(m/60)+' ชม. '+(m%60)+' น.'};
 const heat=ts=>{const m=(now()-ts)/60000;return m<5?'':m<10?'w':'h'};
@@ -383,6 +384,8 @@ const LS={g(k){try{return localStorage.getItem(k)}catch(e){return this.m&&this.m
 const SS={g(k){try{return sessionStorage.getItem(k)}catch(e){return this.m&&this.m[k]}},s(k,v){try{sessionStorage.setItem(k,v)}catch(e){(this.m=this.m||{})[k]=v}},d(k){try{sessionStorage.removeItem(k)}catch(e){if(this.m)delete this.m[k]}}};
 const cred=()=>SS.g('ta_admin')||SS.g('ta_waiter')||SS.g('ta_kitchen')||'';
 const Net={live:0,down:0,rev:0,pending:[],busy:0,key:''};
+let ACTOR='';
+const actor=()=>ui.r==='kitchen'?(SS.g('ta_kname')||'ครัว'):(ui.r==='waiter'?(SS.g('ta_wname')||'เสิร์ฟ'):'เคาน์เตอร์');
 /* ---- bottle icons ---- */
 const BOT={
 beer:'<svg viewBox="0 0 24 24"><path d="M9.6 2h4.8v3.6c0 .9.3 1.7.9 2.4l.8.9c1 1.1 1.6 2.6 1.6 4.1V20a2 2 0 0 1-2 2H8.3a2 2 0 0 1-2-2v-7c0-1.5.6-3 1.6-4.1l.8-.9c.6-.7.9-1.5.9-2.4z" fill="#B45309"/><rect x="9" y="1" width="6" height="2" rx=".9" fill="#FCD34D"/><path d="M8.2 12.5v7.6" stroke="#FBBF24" stroke-width="1.3" stroke-linecap="round" opacity=".75"/><rect x="7.4" y="12.6" width="9.2" height="6" rx="1.1" fill="#FEF3C7"/><rect x="8.7" y="13.9" width="6.6" height="1.5" rx=".7" fill="#DC2626"/><rect x="8.7" y="16.1" width="4.6" height="1.2" rx=".6" fill="#B45309"/></svg>',
@@ -454,8 +457,8 @@ const mir=()=>LS.s(KEY,JSON.stringify(S));
 let bc=null;try{bc=new BroadcastChannel('ta-sync');bc.onmessage=()=>{if(!Net.live)incoming()}}catch(e){}
 addEventListener('storage',e=>{if(e.key===KEY&&!Net.live)incoming()});
 function save(){mir();if(!Net.live){try{bc&&bc.postMessage('u')}catch(e){}}}
-function mut(fn){S=load();const r=fn(S);Net.key=cred();save();render();if(Net.live){Net.pending.push(fn);flush()}return r}
-function lg(st,i,m){st.log.unshift({t:now(),i,m});st.log=st.log.slice(0,40)}
+function mut(fn){S=load();const w=actor();ACTOR=w;const r=fn(S);ACTOR='';Net.key=cred();save();render();if(Net.live){Net.pending.push({f:fn,w});flush()}return r}
+function lg(st,i,m){st.log.unshift({t:now(),i,m,who:ACTOR||''});st.log=st.log.slice(0,40)}
 const API={async get(){const r=await fetch('/api/state',{cache:'no-store'});if(!r.ok)throw 0;return r.json()},
 async push(rev,data,key){const r=await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json','x-mk-auth':key||''},body:JSON.stringify({rev,data})});const j=await r.json().catch(()=>({}));return{ok:r.ok,status:r.status,rev:j.rev,data:j.data}}};
 async function flush(){if(Net.busy||!Net.live||!Net.pending.length)return;Net.busy=1;
@@ -465,13 +468,13 @@ if(s.rev===Net.rev){const n=Net.pending.length,r=await API.push(s.rev,S,Net.key)
 if(r.ok){Net.rev=r.rev;Net.pending.splice(0,n);Net.down=0;mir();render();break}
 if(r.status===409){s={rev:r.rev,data:r.data};continue}
 if(r.status===401){Net.pending=[];toast('เซิร์ฟเวอร์ปฏิเสธสิทธิ์ — ล็อกอินใหม่','err');render();break}break}
-const base=s.data,bn=Net.pending.length;Net.pending.slice(0,bn).forEach(f=>f(base));
+const base=s.data,bn=Net.pending.length;Net.pending.slice(0,bn).forEach(e=>{ACTOR=e.w;e.f(base)});ACTOR='';
 const r=await API.push(s.rev,base,Net.key);
-if(r.ok){Net.rev=r.rev;S=base;Net.pending.splice(0,bn);Net.pending.forEach(f=>f(S));mir();Net.down=0;render();break}
+if(r.ok){Net.rev=r.rev;S=base;Net.pending.splice(0,bn);Net.pending.forEach(e=>{ACTOR=e.w;e.f(S)});ACTOR='';mir();Net.down=0;render();break}
 if(r.status===409){s={rev:r.rev,data:r.data};continue}
 if(r.status===401){Net.pending=[];toast('เซิร์ฟเวอร์ปฏิเสธสิทธิ์ — ล็อกอินใหม่','err');render();break}break}}catch(e){Net.down=1;render()}
 Net.busy=0}
-function apply(rev,data){if(!data||rev<=Net.rev)return;const p=ui.sig;Net.rev=rev;Net.down=0;S=data;Net.pending.forEach(f=>f(S));mir();alerts(p);render();flash()}
+function apply(rev,data){if(!data||rev<=Net.rev)return;const p=ui.sig;Net.rev=rev;Net.down=0;S=data;Net.pending.forEach(e=>{ACTOR=e.w;e.f(S)});ACTOR='';mir();alerts(p);render();flash()}
 async function recover(){try{const s=await API.get();const empty=!s.data||typeof s.data!=='object'||!Array.isArray(s.data.orders);
 if(empty&&s.rev<Net.rev){const r=await API.push(s.rev||0,S,cred()||Net.key);if(r.ok){Net.rev=r.rev;Net.pending=[];Net.down=0;toast('กู้ข้อมูลขึ้นเซิร์ฟเวอร์แล้ว','ok',{e:'🐜'});render()}}}catch(e){}}
 function sse(){try{const es=new EventSource('/api/events');
@@ -638,9 +641,9 @@ ${dv.length?`<div class="hr"></div><div class="dim" style="font-size:13px;font-w
 <section class="pnl rv" style="--d:.14s"><div class="ph"><span class="pt">${ic('tb',20)} โต๊ะ & เช็คบิล</span><span class="pc">${act} โต๊ะ</span><span class="mu" style="font-size:12.5px;margin-left:auto">🔔 ขอเช็คบิล · 🔒 ล็อก</span></div>
 <div class="pb"><div class="tg">${[...Array(NT())].map((_,i)=>tCard(i+1)).join('')}</div></div></section></div>
 <div class="bg2"><section class="pnl rv" style="--d:.2s"><div class="ph"><span class="pt">${ic('rc',20)} ประวัติบิลวันนี้</span><span class="pc">${S.bills.length}</span></div>
-<div class="pb">${S.bills.length?S.bills.slice(0,8).map(b=>`<div class="hrow"><span class="chip">โต๊ะ ${b.table}</span><span class="mu" style="font-size:13px">#B-${b.no} · ${b.count} ชิ้น</span><span class="chip">${b.method==='cash'?ic('ca',13)+' เงินสด':ic('tr',13)+' โอน'}</span><span class="ham mono">${B(b.total)}</span><span class="dim mono" style="font-size:12px">${tm(b.paidAt)}</span></div>`).join(''):`<div class="emp"><b>🧾</b>ยังไม่มีบิลวันนี้</div>`}</div></section>
+<div class="pb">${S.bills.length?S.bills.slice(0,8).map(b=>`<div class="hrow"><span class="chip">โต๊ะ ${b.table}</span><span class="mu" style="font-size:13px">#B-${b.no} · ${b.count} ชิ้น</span><span class="chip">${b.method==='cash'?ic('ca',13)+' เงินสด':ic('tr',13)+' โอน'}</span><span class="ham mono">${B(b.total)}</span><span class="dim mono" style="font-size:12px">${dt(b.paidAt)}</span></div>`).join(''):`<div class="emp"><b>🧾</b>ยังไม่มีบิลวันนี้</div>`}</div></section>
 <section class="pnl rv" style="--d:.24s"><div class="ph"><span class="pt">${ic('bell',20)} กิจกรรมล่าสุด</span><span style="margin-left:auto">${conn()}</span></div>
-<div class="pb logs">${S.log.map(l=>`<div class="lrow"><span>${l.i}</span><span>${esc(l.m)}</span><span class="ftime">${tm(l.t)}</span></div>`).join('')}</div></section></div></div>`};
+<div class="pb logs">${S.log.map(l=>`<div class="lrow"><span>${l.i}</span><span>${esc(l.m)}</span>${l.who?`<span class="chip" style="padding:2px 9px;font-size:11px;flex-shrink:0">${esc(l.who)}</span>`:''}<span class="ftime">${dt(l.t)}</span></div>`).join('')}</div></section></div></div>`};
 function aList(){let l=S.menu.filter(m=>m.cat===ui.admin.cat);
 if(ui.admin.f==='on')l=l.filter(m=>m.avail);if(ui.admin.f==='off')l=l.filter(m=>!m.avail);
 const q=ui.admin.q.trim().toLowerCase();if(q)l=l.filter(m=>(m.name+' '+(m.desc||'')).toLowerCase().includes(q));
@@ -672,10 +675,13 @@ ${drag?`<span class="gp2">${ic('gp',16)}</span>`:''}<span class="me">${mI(m.emoj
 <button class="sw ${m.avail?'on':''}" data-a="stk" data-id="${m.id}" title="สลับพร้อมขาย/สินค้าหมด"></button>
 <button class="btn ${m.avail?'b-ag':'b-g'} sm" data-a="stk" data-id="${m.id}">${m.avail?'สินค้าหมด':'กลับมาขาย'}</button>
 <button class="ib" data-a="edit" data-id="${m.id}">${ic('ed',15)}</button><button class="ib" data-a="del" data-id="${m.id}" style="color:#FF8A95">${ic('ts',15)}</button></div></div>`).join('')}</div>`:`<div class="emp"><b>🍽️</b>ไม่พบเมนูตามเงื่อนไข</div>`}</div>
-<div class="hr" style="margin-top:26px"></div><div class="mu" style="font-size:12.5px">การลบเมนูไม่กระทบออเดอร์ที่ส่งไปแล้ว · แนะนำกด "สำรอง JSON" ทุกสิ้นวัน</div>
+<div class="hr" style="margin-top:26px"></div>
+<section class="pnl"><div class="ph"><span class="pt">${ic('bell',18)} กิจกรรมล่าสุด — ใครทำอะไร เมื่อไหร่</span><span class="pc">เฉพาะแอดมิน</span></div>
+<div class="pb logs" style="max-height:320px;overflow:auto">${S.log.length?S.log.map(l=>`<div class="lrow"><span>${l.i}</span><span>${esc(l.m)}</span>${l.who?`<span class="chip" style="padding:2px 9px;font-size:11px;flex-shrink:0">${esc(l.who)}</span>`:''}<span class="ftime">${dt(l.t)}</span></div>`).join(''):'<div class="emp"><b>📋</b>ยังไม่มีกิจกรรม</div>'}</div></section>
 <div class="tools"><button class="btn b-gh sm" data-a="bkp">${ic('dl',14)} สำรอง JSON</button><button class="btn b-gh sm" data-a="ropen">${ic('ul',14)} กู้คืนจากไฟล์</button>
 <button class="btn b-gh sm" data-a="csv">${ic('rc',14)} ส่งออกบิล CSV</button><button class="btn b-ag sm" data-a="pwopen">${ic('ky',14)} ตั้งรหัสแอดมิน</button>
-<button class="btn b-rg sm" style="margin-left:auto" data-a="reset">${ic('un',14)} รีเซ็ตเดโม</button>
+<button class="btn b-rg sm" style="margin-left:auto" data-a="rst2">${ic('ts',14)} ล้างยอด/บิล</button>
+<button class="btn b-rg sm" data-a="reset">${ic('un',14)} รีเซ็ตเดโม</button>
 <input type="file" id="rf" accept=".json,application/json" style="display:none" data-ch="rfile"></div></div>`};
 function wCard(m){const s=ui.w.cart[m.id],off=!m.avail;
 return `<div class="wmc ${s?'on':''} ${off?'off':''}" data-a="wtok" data-id="${m.id}" role="button" tabindex="0">
@@ -699,7 +705,7 @@ const ch=[...Array(NT())].map((_,i)=>{const n=i+1,x=info(n);return `<button clas
 const n=cNum(),tt=cTot();
 return `<div class="mob"><header class="wh"><span class="badge">${ic('tray',15)} พนักงานเสิร์ฟ</span><span class="chip" style="padding:4px 10px">🐜 THREE ANTs</span>
 <button class="chip" data-a="srename" data-w="w" title="เปลี่ยนชื่อ">${esc(nm)} ✎</button>
-<div style="margin-left:auto;display:flex;gap:7px;align-items:center">${conn()}${sndBtn()}<button class="ib" data-a="out" data-w="waiter">${ic('out',16)}</button></div></header>
+<div style="margin-left:auto;display:flex;gap:7px;align-items:center">${conn()}${sndBtn()}<button class="ib" data-a="wreset" title="ล้างข้อมูลในเครื่องนี้">${ic('un',16)}</button><button class="ib" data-a="out" data-w="waiter">${ic('out',16)}</button></div></header>
 ${rdy.slice(0,3).map(x=>`<div class="rdy"><span style="font-size:24px">${mI(x.i.emoji,26)}</span><div class="rdt"><b>โต๊ะ ${x.o.table}</b> · ${esc(x.i.name)} ×${x.i.qty}<br><span class="mu" style="font-weight:500;font-size:11.5px">ครัวทำเสร็จแล้ว — นำไปเสิร์ฟได้เลย</span></div>
 <button class="btn b-g sm" data-a="serve" data-o="${x.o.id}" data-i="${x.i.id}">${ic('ck',14)} เสิร์ฟแล้ว</button></div>`).join('')}
 ${rdy.length>3?`<div class="mu" style="text-align:center;font-size:12px;padding-top:8px">+ อีก ${rdy.length-3} รายการพร้อมเสิร์ฟ</div>`:''}
@@ -733,7 +739,7 @@ const todo=ui.k.tab==='todo';
 return `<header class="tb"><div class="tbi"><span class="brand"><span class="bm">🐜</span><span class="bn">ทรีแอนด์ THREE ANTs</span></span>
 <span class="badge">${ic('chef',15)} ห้องครัว</span>
 <div class="kf"><button class="tab ${todo?'on':''}" data-a="ktab" data-t="todo">กำลังทำ (${n})</button><button class="tab ${!todo?'on':''}" data-a="ktab" data-t="recent">ประวัติ</button></div>
-<div class="acts">${kn?`<button class="chip" data-a="srename" data-w="k" title="เปลี่ยนชื่อ">${esc(kn)} ✎</button>`:''}${conn()}${fsBtn()}${sndBtn()}<span class="clock mono" data-clk></span><button class="ib" data-a="out" data-w="kitchen">${ic('out',18)}</button></div></div></header>
+<div class="acts">${kn?`<button class="chip" data-a="srename" data-w="k" title="เปลี่ยนชื่อ">${esc(kn)} ✎</button>`:''}${conn()}${fsBtn()}${sndBtn()}<button class="ib" data-a="kreset" title="ล้างข้อมูลในเครื่องนี้">${ic('un',18)}</button><span class="clock mono" data-clk></span><button class="ib" data-a="out" data-w="kitchen">${ic('out',18)}</button></div></div></header>
 <div class="pg"><div class="wnn rv" style="max-width:900px;font-size:15px">${ic('ey',18)} จอนี้แสดง<b>เฉพาะอาหาร</b> ตัวใหญ่พิเศษเพื่ออ่านชัดระยะไกล — ปุ่ม <b>ก− / ก+</b> บนแถบปรับขนาดเพิ่มได้ · เครื่องดื่มไปเคาน์เตอร์อัตโนมัติ</div>
 ${todo?(tks?`<div class="kb">${tks}</div>`:`<div class="kemp rv"><span class="wok">🍳<span class="stm"></span><span class="stm"></span><span class="stm"></span></span><h3>ยังไม่มีออเดอร์อาหาร</h3><p>พอพนักงานเสิร์ฟกดยืนยัน ออเดอร์จะเด้งขึ้นจอนี้พร้อมเสียงเตือน</p></div>`)
 :`<div class="krec">${rc.length?rc.slice(0,14).map(x=>`<div class="kr rv"><span>${mI(x.i.emoji,24)}</span><b>โต๊ะ ${x.o.table}</b><span>${esc(x.i.name)} ×${x.i.qty}</span>${x.i.status==='cancelled'?`<span class="sc s-x">ยกเลิก · ${esc(x.i.reason||'')}</span>`:`<span class="sc ${x.i.status==='served'?'s-v':'s-d'}">${x.i.status==='served'?'เสิร์ฟแล้ว':'เสร็จแล้ว'}</span>`}<span class="ftime">${tm(x.i.cancelledAt||x.i.doneAt||now())}</span></div>`).join(''):'<div class="emp"><b>🗒️</b>ยังไม่มีประวัติ</div>'}</div>`}</div>`};
@@ -834,6 +840,11 @@ if(m.t==='staff'){const w=m.who==='w';
 return W(H('ลงชื่อพนักงาน',w?'tray':'chef')+`<div class="mb"><div class="fd"><label>${w?'ชื่อพนักงานเสิร์ฟ':'ชื่อแม่ครัว'}</label><input class="in" id="snmin" data-in="snm" data-fk="snm" value="${esc(m.name)}" placeholder="เช่น น้ำ / แนน / บี" maxlength="20"></div>
 <p class="mu" style="font-size:12.5px">ชื่อจะแสดงในเช็คบิลว่าถูกโต๊ะนั้นใครดูแล — กรอกชื่อจริงของตัวเองนะ</p></div>`,
 `<button class="btn b-gh" data-a="x">ยกเลิก</button><button class="btn b-p" data-a="snmsave">${ic('ck',15)} บันทึกชื่อ</button>`)}
+if(m.t==='rst'){const w=m.who;
+return W(H('ล้างข้อมูลในเครื่องนี้','un')+`<div class="mb">จะล้าง ${w==='w'?'ชื่อพนักงาน · ตะกร้าที่ยังไม่ส่ง · การลงชื่อบนเครื่องนี้':'ชื่อครัวและการลงชื่อบนเครื่องนี้'} แล้วกลับไปหน้าเข้าสแกนคิวอาร์<br><b>ข้อมูลในระบบ (ออเดอร์/บิล) ไม่หาย</b> ใช้เมื่อเครื่องค้าง/อยากเปลี่ยนคนใช้</div>`,
+`<button class="btn b-gh" data-a="x">ไม่ล้าง</button><button class="btn b-r" data-a="rsok">${ic('un',15)} ล้างและออกจากระบบ</button>`)}
+if(m.t==='rst2')return W(H('ล้างยอดขายและบิล','ts')+`<div class="mb">ลบ <b>ออเดอร์ · บิล · สถานะโต๊ะ · กิจกรรม</b> ทั้งหมด — <b>เมนู · จำนวนโต๊ะ · รหัสผ่าน ยังอยู่ครบ</b><br>ใช้เมื่อยอดเงินเพี้ยน/ต้องการเริ่มนับใหม่ · <b>ย้อนกลับได้</b></div>`,
+`<button class="btn b-gh" data-a="x">ไม่ล้าง</button><button class="btn b-r" data-a="rs2ok">${ic('ts',15)} ล้างข้อมูล</button>`);
 if(m.t==='pw')return W(H('ตั้งรหัสแอดมินใหม่','ky')+`<div class="mb"><div class="fd"><label>รหัสใหม่ (≥ 4 ตัว)</label><input class="in" type="password" data-in="p1" data-fk="p1" value="${esc(m.p1)}"></div>
 <div class="fd"><label>ยืนยันรหัสใหม่</label><input class="in" type="password" data-in="p2" data-fk="p2" value="${esc(m.p2)}"></div>${m.err?`<div class="err">${esc(m.err)}</div>`:''}
 <p class="mu" style="font-size:12.5px">ลิงก์ร้านเป็นสาธารณะ — ควรเปลี่ยนจาก 1234 ทันที</p></div>`,`<button class="btn b-gh" data-a="x">ยกเลิก</button><button class="btn b-p" data-a="pwok">${ic('ck',15)} บันทึกรหัส</button>`);
@@ -845,7 +856,7 @@ if(ui.md)h+=modal();$('#ov').innerHTML=h;document.body.classList.toggle('lock',!
 function render(){focusKeep(()=>{document.body.dataset.s=ui.r;document.body.style.setProperty('--k',FS[ui.fs]);
 $('#app').innerHTML=(V[ui.r]||V.portal)();overlay();clk();elp();counts()});ui.sig=sig()}
 function flash(){const c=$('#conn');if(c){c.classList.add('fl');setTimeout(()=>c.classList.remove('fl'),750)}}
-const clk=()=>$$('[data-clk]').forEach(e=>e.textContent=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}));
+const clk=()=>$$('[data-clk]').forEach(e=>e.textContent=new Date().toLocaleString('th-TH',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}));
 const elp=()=>$$('[data-el]').forEach(e=>{const t=+e.dataset.el;e.textContent=elTxt(t);e.classList.remove('w','h');const h=heat(t);if(h)e.classList.add(h)});
 setInterval(()=>{clk();elp()},1000);
 function openBill(t){const f=info(t);if(!f.has){toast('โต๊ะนี้ยังไม่มีออเดอร์','warn');return}
@@ -874,6 +885,14 @@ case'srename':ui.md={t:'staff',who:D.w,name:SS.g(D.w==='w'?'ta_wname':'ta_kname'
 case'snmsave':{const m=ui.md,nm=(m.name||'').trim();if(nm.length<2){toast('กรุณาใส่ชื่อ','warn');SND.p('err');break}
 SS.s(m.who==='w'?'ta_wname':'ta_kname',nm);ui.md=null;render();SND.p('done');toast(`บันทึกชื่อ "${esc(nm)}" แล้ว`,'ok');break}
 case'x':if(ui.paying)break;ui.md=ui.dw=null;overlay();break;
+case'wreset':case'kreset':ui.md={t:'rst',who:a==='wreset'?'w':'k'};overlay();SND.p('tap');break;
+case'rsok':{const w=ui.md.who;ui.md=null;ui.dw=null;
+if(w==='w'){SS.d('ta_wname');SS.d('ta_waiter');try{sessionStorage.removeItem('ta_draft')}catch(e){}ui.w.cart={};ui.w.note='';ui.w.t=null}
+else{SS.d('ta_kname');SS.d('ta_kitchen')}
+render();toast('ล้างข้อมูลในเครื่องนี้แล้ว — กรุณาลงชื่อใหม่','info');nav('#/');break}
+case'rst2':ui.md={t:'rst2'};overlay();break;
+case'rs2ok':{const snap=JSON.stringify(S);mut(st=>{st.orders=[];st.bills=[];st.tables={};st.log=[];lg(st,'🧹','ล้างยอดขายและบิลทั้งหมด')});ui.md=null;render();SND.p('cancel');
+toast('ล้างยอดขายและบิลแล้ว — เมนูยังอยู่ครบ','ok',{e:'🧹',undo:()=>{mut(st=>{Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,JSON.parse(snap))});toast('ย้อนกลับแล้ว','ok')}});break}
 case'undo':{const f=UM[D.id];if(f){f();delete UM[D.id]}const t=el.closest('.toast');t&&t.remove();break}
 case'tbl':{const t=+D.t;info(t).bill?openBill(t):(ui.dw={t:'table',n:t},overlay(),SND.p('tap'));break}
 case'bill':openBill(+D.t);break;
