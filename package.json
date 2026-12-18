@@ -1,0 +1,8 @@
+{
+  "name": "three-ants",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ระบบร้านบาร์ดิจิทัล 100% — เสิร์ฟ/ครัว/เคาน์เตอร์/เช็คบิล ซิงก์เรียลไทม์",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}
