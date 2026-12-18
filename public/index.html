@@ -494,7 +494,8 @@ const find=(st,o,i)=>{const x=st.orders.find(y=>y.id===o);if(!x)return null;cons
 const menu=id=>S.menu.find(m=>m.id===id);
 const chip=i=>{const m={pending:i.cat==='food'?['s-p','กำลังทำ']:['s-p','รอส่ง'],done:['s-d','เสร็จแล้ว'],served:['s-v','เสิร์ฟแล้ว'],delivered:['s-v','ส่งแล้ว'],cancelled:['s-x','ยกเลิก']}[i.status]||['s-p',i.status];return `<span class="sc ${m[0]}">${m[1]}</span>`};
 const url=h=>location.href.split('#')[0]+h;
-const pubBase=()=>{const b=(S.pub||'').trim().replace(/\/+$/,'');return b||location.href.split('#')[0]};
+const cleanPub=v=>String(v||'').trim().split('#')[0].split('?')[0].replace(/\/+$/,'');
+const pubBase=()=>{const b=cleanPub(S.pub);if(b)return b;if(location.protocol==='file:')return location.href.split('#')[0].split('?')[0];return location.origin+location.pathname};
 const localBase=()=>{const b=pubBase();return location.protocol==='file:'||!/^https?:\/\//i.test(b)||/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(b)||/\.local(:|\/|$)/i.test(b)};
 function sig(){let a=0,b=0,c=0;for(const{i}of flat()){if(i.status==='pending')i.cat==='food'?a++:b++;if(i.cat==='food'&&i.status==='done')c++}return{a,b,c,p:S.bills.length}}
 function alerts(p){if(!p)return;const s=sig();
@@ -808,7 +809,7 @@ return `<div class="scrim" data-a="x"></div><div class="md" style="width:min(600
 ${loc?`<div class="wnn" style="margin:0">${ic('qr',16)} <span>ตอนนี้เปิดเว็บด้วย <b>${esc(location.protocol==='file:'?'ไฟล์ในเครื่อง':location.host)}</b> — QR ด้านล่างใช้กับมือถือเครื่องอื่นไม่ได้ กรุณาใส่ลิงก์สาธารณะของเว็บ (เช่น https://three-ants.onrender.com) แล้วกดบันทึกลิงก์</span></div>`:`<div class="lkn" style="margin:0">${ic('ck',16)} <span>สแกน QR ด้านล่างด้วยกล้องมือถือเครื่องอื่นได้ทันที — ลิงก์ชี้ไปที่ <b>${esc(base)}</b></span></div>`}
 ${item('waiter',`${ic('tray',15)} พนักงานเสิร์ฟ`)}${item('kitchen',`${ic('chef',15)} ห้องครัว`)}
 <div class="qri"><div class="qrb" style="width:124px;flex-shrink:0">${bq||`<div class="qrf">${esc(bu)}</div>`}</div><div style="min-width:0"><b>${ic('rc',15)} คิวอาร์ลูกค้า (ดูยอดเงิน)</b><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><select class="in" style="width:auto" data-ch="qrt">${[...Array(NT())].map((_,i)=>`<option value="${i+1}" ${tq===i+1?'selected':''}>โต๊ะ ${i+1}</option>`).join('')}</select><button class="btn b-gh sm" data-a="copy" data-v="${esc(bu)}">${ic('cp',13)} คัดลอก</button></div><div class="mu" style="font-size:12px;word-break:break-all;margin-top:6px">${esc(bu)}</div></div></div>
-<div class="fd"><label>ลิงก์สาธารณะสำหรับเครื่องอื่น</label><input class="in" id="pubin" value="${esc(S.pub||'')}" placeholder="${esc(location.href.split('#')[0])}" maxlength="200"><p class="mu" style="font-size:11.5px;margin-top:5px">ถ้าเปิดเว็บด้วย localhost หรือไฟล์ในเครื่อง ให้ใส่ลิงก์จริง เช่น https://three-ants.onrender.com แล้วกดบันทึกลิงก์ QR ทั้งหมดจะเปลี่ยนตามทันที</p></div>
+<div class="fd"><label>ลิงก์สาธารณะสำหรับเครื่องอื่น</label><input class="in" id="pubin" value="${esc(S.pub||'')}" placeholder="${esc(location.protocol==='file:'?location.href.split('#')[0].split('?')[0]:location.origin+location.pathname)}" maxlength="200"><p class="mu" style="font-size:11.5px;margin-top:5px">ถ้าเปิดเว็บด้วย localhost หรือไฟล์ในเครื่อง ให้ใส่ลิงก์จริง เช่น https://three-ants.onrender.com แล้วกดบันทึกลิงก์ QR ทั้งหมดจะเปลี่ยนตามทันที</p></div>
 <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn b-gh sm" data-a="x">ปิด</button><button class="btn b-p sm" data-a="pubok">${ic('ck',14)} บันทึกลิงก์</button></div></div></div>`}
 if(m.t==='cxl'){const r=find(S,m.o,m.i);if(!r)return'';const K=m.s==='kitchen',rs=K?['วัตถุดิบหมด','เมนูนี้ทำไม่ได้','อื่น ๆ']:['สินค้าหมด','ลูกค้าขอยกเลิก','อื่น ๆ'];
 return W(H('ยกเลิกรายการ','x')+`<div class="mb">ยกเลิก <b>${mI(r.i.emoji,18)} ${esc(r.i.name)} ×${r.i.qty}</b> ของ <b style="color:var(--ac)">โต๊ะ ${r.o.table}</b> — ตัดออกจากบิลทันที (ย้อนกลับได้)
@@ -874,7 +875,7 @@ case'copy':{const t=D.v,d=()=>toast('คัดลอกลิงก์แล้�
 case'snd':LS.s('ta_snd',SND.on()?'0':'1');if(SND.on())SND.p('tap');render();toast(SND.on()?'เปิดเสียงแล้ว':'ปิดเสียงทั้งหมด','info',{e:SND.on()?'🔊':'🔇'});break;
 case'fs':ui.fs=cl(ui.fs+ +D.d,0,FS.length-1);LS.s('ta_fs',ui.fs);render();SND.p('tap');break;
 case'out':SS.d('ta_'+D.w);ui.dw=ui.md=null;toast('ออกจากระบบแล้ว','info');nav('#/');break;
-case'pubok':{const v=(($('#pubin')||{}).value||'').trim().split('#')[0].replace(/\/+$/,'');if(v&&!/^https?:\/\/[^\s/]+/i.test(v)){toast('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://','warn',{e:'⚠️'});SND.p('err');break}mut(st=>{st.pub=v;lg(st,'🔗',v?'ตั้งลิงก์สาธารณะ':'ใช้ลิงก์หน้าปัจจุบัน')});ui.md={t:'qr'};render();SND.p('done');toast(v?'บันทึกลิงก์สาธารณะแล้ว — QR ทุกอันใช้ลิงก์นี้':'ล้างลิงก์ — QR ใช้ลิงก์หน้าปัจจุบัน','ok');break}
+case'pubok':{const v=cleanPub(($('#pubin')||{}).value||'');if(v&&!/^https?:\/\/[^\s/]+/i.test(v)){toast('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://','warn',{e:'⚠️'});SND.p('err');break}mut(st=>{st.pub=v;lg(st,'🔗',v?'ตั้งลิงก์สาธารณะ':'ใช้ลิงก์หน้าปัจจุบัน')});ui.md={t:'qr'};render();SND.p('done');toast(v?'บันทึกลิงก์สาธารณะแล้ว — QR ทุกอันใช้ลิงก์นี้':'ล้างลิงก์ — QR ใช้ลิงก์หน้าปัจจุบัน','ok');break}
 case'qr':ui.md={t:'qr'};overlay();SND.p('tap');break;
 case'wnameok':case'knameok':{const nm=(($(a==='wnameok'?'#wnamein':'#knamein')||{}).value||'').trim();
 if(nm.length<2){toast('กรุณาใส่ชื่อตัวเองก่อนเริ่มงาน','warn',{e:'✏️'});SND.p('err');break}
