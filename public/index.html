@@ -705,7 +705,7 @@ const ch=[...Array(NT())].map((_,i)=>{const n=i+1,x=info(n);return `<button clas
 const n=cNum(),tt=cTot();
 return `<div class="mob"><header class="wh"><span class="badge">${ic('tray',15)} พนักงานเสิร์ฟ</span><span class="chip" style="padding:4px 10px">🐜 THREE ANTs</span>
 <button class="chip" data-a="srename" data-w="w" title="เปลี่ยนชื่อ">${esc(nm)} ✎</button>
-<div style="margin-left:auto;display:flex;gap:7px;align-items:center">${conn()}${sndBtn()}<button class="ib" data-a="wreset" title="ล้างข้อมูลในเครื่องนี้">${ic('un',16)}</button><button class="ib" data-a="out" data-w="waiter">${ic('out',16)}</button></div></header>
+<div style="margin-left:auto;display:flex;gap:7px;align-items:center">${conn()}${sndBtn()}<button class="ib" data-a="wreset" title="ล้างออเดอร์/รายการค้าง">${ic('un',16)}</button><button class="ib" data-a="out" data-w="waiter">${ic('out',16)}</button></div></header>
 ${rdy.slice(0,3).map(x=>`<div class="rdy"><span style="font-size:24px">${mI(x.i.emoji,26)}</span><div class="rdt"><b>โต๊ะ ${x.o.table}</b> · ${esc(x.i.name)} ×${x.i.qty}<br><span class="mu" style="font-weight:500;font-size:11.5px">ครัวทำเสร็จแล้ว — นำไปเสิร์ฟได้เลย</span></div>
 <button class="btn b-g sm" data-a="serve" data-o="${x.o.id}" data-i="${x.i.id}">${ic('ck',14)} เสิร์ฟแล้ว</button></div>`).join('')}
 ${rdy.length>3?`<div class="mu" style="text-align:center;font-size:12px;padding-top:8px">+ อีก ${rdy.length-3} รายการพร้อมเสิร์ฟ</div>`:''}
@@ -739,7 +739,7 @@ const todo=ui.k.tab==='todo';
 return `<header class="tb"><div class="tbi"><span class="brand"><span class="bm">🐜</span><span class="bn">ทรีแอนด์ THREE ANTs</span></span>
 <span class="badge">${ic('chef',15)} ห้องครัว</span>
 <div class="kf"><button class="tab ${todo?'on':''}" data-a="ktab" data-t="todo">กำลังทำ (${n})</button><button class="tab ${!todo?'on':''}" data-a="ktab" data-t="recent">ประวัติ</button></div>
-<div class="acts">${kn?`<button class="chip" data-a="srename" data-w="k" title="เปลี่ยนชื่อ">${esc(kn)} ✎</button>`:''}${conn()}${fsBtn()}${sndBtn()}<button class="ib" data-a="kreset" title="ล้างข้อมูลในเครื่องนี้">${ic('un',18)}</button><span class="clock mono" data-clk></span><button class="ib" data-a="out" data-w="kitchen">${ic('out',18)}</button></div></div></header>
+<div class="acts">${kn?`<button class="chip" data-a="srename" data-w="k" title="เปลี่ยนชื่อ">${esc(kn)} ✎</button>`:''}${conn()}${fsBtn()}${sndBtn()}<button class="ib" data-a="kreset" title="ล้างออเดอร์/รายการค้าง">${ic('un',18)}</button><span class="clock mono" data-clk></span><button class="ib" data-a="out" data-w="kitchen">${ic('out',18)}</button></div></div></header>
 <div class="pg"><div class="wnn rv" style="max-width:900px;font-size:15px">${ic('ey',18)} จอนี้แสดง<b>เฉพาะอาหาร</b> ตัวใหญ่พิเศษเพื่ออ่านชัดระยะไกล — ปุ่ม <b>ก− / ก+</b> บนแถบปรับขนาดเพิ่มได้ · เครื่องดื่มไปเคาน์เตอร์อัตโนมัติ</div>
 ${todo?(tks?`<div class="kb">${tks}</div>`:`<div class="kemp rv"><span class="wok">🍳<span class="stm"></span><span class="stm"></span><span class="stm"></span></span><h3>ยังไม่มีออเดอร์อาหาร</h3><p>พอพนักงานเสิร์ฟกดยืนยัน ออเดอร์จะเด้งขึ้นจอนี้พร้อมเสียงเตือน</p></div>`)
 :`<div class="krec">${rc.length?rc.slice(0,14).map(x=>`<div class="kr rv"><span>${mI(x.i.emoji,24)}</span><b>โต๊ะ ${x.o.table}</b><span>${esc(x.i.name)} ×${x.i.qty}</span>${x.i.status==='cancelled'?`<span class="sc s-x">ยกเลิก · ${esc(x.i.reason||'')}</span>`:`<span class="sc ${x.i.status==='served'?'s-v':'s-d'}">${x.i.status==='served'?'เสิร์ฟแล้ว':'เสร็จแล้ว'}</span>`}<span class="ftime">${tm(x.i.cancelledAt||x.i.doneAt||now())}</span></div>`).join(''):'<div class="emp"><b>🗒️</b>ยังไม่มีประวัติ</div>'}</div>`}</div>`};
@@ -841,8 +841,8 @@ return W(H('ลงชื่อพนักงาน',w?'tray':'chef')+`<div clas
 <p class="mu" style="font-size:12.5px">ชื่อจะแสดงในเช็คบิลว่าถูกโต๊ะนั้นใครดูแล — กรอกชื่อจริงของตัวเองนะ</p></div>`,
 `<button class="btn b-gh" data-a="x">ยกเลิก</button><button class="btn b-p" data-a="snmsave">${ic('ck',15)} บันทึกชื่อ</button>`)}
 if(m.t==='rst'){const w=m.who;
-return W(H('ล้างข้อมูลในเครื่องนี้','un')+`<div class="mb">จะล้าง ${w==='w'?'ชื่อพนักงาน · ตะกร้าที่ยังไม่ส่ง · การลงชื่อบนเครื่องนี้':'ชื่อครัวและการลงชื่อบนเครื่องนี้'} แล้วกลับไปหน้าเข้าสแกนคิวอาร์<br><b>ข้อมูลในระบบ (ออเดอร์/บิล) ไม่หาย</b> ใช้เมื่อเครื่องค้าง/อยากเปลี่ยนคนใช้</div>`,
-`<button class="btn b-gh" data-a="x">ไม่ล้าง</button><button class="btn b-r" data-a="rsok">${ic('un',15)} ล้างและออกจากระบบ</button>`)}
+return W(H('ล้างออเดอร์/รายการค้าง','un')+`<div class="mb">ลบ <b>ออเดอร์ที่ยังไม่ปิดและรายการค้างทั้งหมด</b>ออกจากระบบ — จอเสิร์ฟ/ครัว/เคาน์เตอร์จะ<b>ว่างเปล่า</b>ทันที<br><b>ไม่ลบเมนู · ไม่ลบบิล · ไม่ล้างชื่อ</b> — ชื่อคุณจะถูกบันทึกในกิจกรรมด้วย ใช้ตอนข้อมูลเดโม/รายการค้างผิดปกติ</div>`,
+`<button class="btn b-gh" data-a="x">ไม่ล้าง</button><button class="btn b-r" data-a="rsok">${ic('un',15)} ล้างรายการค้าง</button>`)}
 if(m.t==='rst2')return W(H('ล้างยอดขายและบิล','ts')+`<div class="mb">ลบ <b>ออเดอร์ · บิล · สถานะโต๊ะ · กิจกรรม</b> ทั้งหมด — <b>เมนู · จำนวนโต๊ะ · รหัสผ่าน ยังอยู่ครบ</b><br>ใช้เมื่อยอดเงินเพี้ยน/ต้องการเริ่มนับใหม่ · <b>ย้อนกลับได้</b></div>`,
 `<button class="btn b-gh" data-a="x">ไม่ล้าง</button><button class="btn b-r" data-a="rs2ok">${ic('ts',15)} ล้างข้อมูล</button>`);
 if(m.t==='pw')return W(H('ตั้งรหัสแอดมินใหม่','ky')+`<div class="mb"><div class="fd"><label>รหัสใหม่ (≥ 4 ตัว)</label><input class="in" type="password" data-in="p1" data-fk="p1" value="${esc(m.p1)}"></div>
@@ -887,9 +887,8 @@ SS.s(m.who==='w'?'ta_wname':'ta_kname',nm);ui.md=null;render();SND.p('done');toa
 case'x':if(ui.paying)break;ui.md=ui.dw=null;overlay();break;
 case'wreset':case'kreset':ui.md={t:'rst',who:a==='wreset'?'w':'k'};overlay();SND.p('tap');break;
 case'rsok':{const w=ui.md.who;ui.md=null;ui.dw=null;
-if(w==='w'){SS.d('ta_wname');SS.d('ta_waiter');try{sessionStorage.removeItem('ta_draft')}catch(e){}ui.w.cart={};ui.w.note='';ui.w.t=null}
-else{SS.d('ta_kname');SS.d('ta_kitchen')}
-render();toast('ล้างข้อมูลในเครื่องนี้แล้ว — กรุณาลงชื่อใหม่','info');nav('#/');break}
+mut(st=>{st.orders=st.orders.filter(o=>o.closedAt);st.tables={};lg(st,'🧹',`ล้างออเดอร์/รายการค้างทั้งหมด (${w==='w'?'พนักงานเสิร์ฟ':'ครัว'})`)});
+render();SND.p('cancel');toast('ล้างรายการค้างแล้ว — จอว่างเปล่า · บิล/เมนูไม่หาย','ok',{e:'🧹'});break}
 case'rst2':ui.md={t:'rst2'};overlay();break;
 case'rs2ok':{const snap=JSON.stringify(S);mut(st=>{st.orders=[];st.bills=[];st.tables={};st.log=[];lg(st,'🧹','ล้างยอดขายและบิลทั้งหมด')});ui.md=null;render();SND.p('cancel');
 toast('ล้างยอดขายและบิลแล้ว — เมนูยังอยู่ครบ','ok',{e:'🧹',undo:()=>{mut(st=>{Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,JSON.parse(snap))});toast('ย้อนกลับแล้ว','ok')}});break}
