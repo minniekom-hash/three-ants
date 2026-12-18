@@ -376,7 +376,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const B=n=>'฿'+Number(n||0).toLocaleString('th-TH');
 const tm=ts=>new Date(ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-const cl=(n,a,b)=>Math.max(a,Math.min(b,n)),TBL=12,now=()=>Date.now();
+const cl=(n,a,b)=>Math.max(a,Math.min(b,n)),TBL=12,now=()=>Date.now(),NT=()=>S.nTables||12;
 const elTxt=ts=>{const s=(now()-ts)/1000;if(s<45)return'เมื่อครู่';const m=Math.floor(s/60);return m<60?m+' นาที':Math.floor(m/60)+' ชม. '+(m%60)+' น.'};
 const heat=ts=>{const m=(now()-ts)/60000;return m<5?'':m<10?'w':'h'};
 const LS={g(k){try{return localStorage.getItem(k)}catch(e){return this.m&&this.m[k]}},s(k,v){try{localStorage.setItem(k,v)}catch(e){(this.m=this.m||{})[k]=v}}};
@@ -442,7 +442,7 @@ function seed(){const t=now(),m=60000,M=[
 ['f13','ไก่ย่างครึ่งตัว',90,'🍗','เตาถ่าน + แจ่ว',1],['f14','ผัดผักรวมมิตร',60,'🥬','ผักตามฤดู ไฟแรง',1]
 ].map(([id,name,price,emoji,desc,av])=>({id,cat:id[0]==='d'?'drink':'food',name,price,emoji,desc,avail:!!av}));
 const it=(id,q,st,nt,ex)=>{const m=M.find(x=>x.id===id);return Object.assign({id:uid(),menuId:m.id,name:m.name,emoji:m.emoji,cat:m.cat,price:m.price,qty:q,note:nt||'',status:st},ex||{})};
-return{v:1,auth:{pass:'1234'},menu:M,tokens:{waiter:'W-3ANT',kitchen:'K-3ANT'},seq:{o:104,b:203},tables:{2:{req:1}},
+return{v:1,nTables:12,auth:{pass:'1234'},menu:M,tokens:{waiter:'W-3ANT',kitchen:'K-3ANT'},seq:{o:104,b:203},tables:{2:{req:1}},
 orders:[{id:uid(),no:101,table:2,note:'ต้มยำไม่ใส่ผักชี',createdAt:t-12*m,closedAt:null,items:[it('f5',1,'pending','ไม่ใส่ผักชี'),it('f12',2,'pending',''),it('d4',2,'delivered','',{deliveredAt:t-9*m})]},
 {id:uid(),no:102,table:5,note:'',createdAt:t-6*m,closedAt:null,items:[it('f1',2,'done','จานหนึ่งไม่เผ็ด',{doneAt:t-2*m}),it('d10',3,'pending','ขอแก้วน้ำแข็ง 3 ใบ')]},
 {id:uid(),no:103,table:8,note:'',createdAt:t-3*m,closedAt:null,items:[it('f4',1,'pending','ห่อไข่'),it('d3',2,'pending','')]}],
@@ -499,9 +499,10 @@ if(ui.r==='waiter'&&s.c>p.c){SND.p('ready');toast('ครัวทำเสร�
 if(ui.r==='bill'&&s.p>p.p)SND.p('pay')}
 function incoming(){const p=ui.sig;S=load();alerts(p);render();flash()}
 function place(t,lines,nt){return mut(st=>{if(st.tables[t]&&st.tables[t].billing)return null;const no=st.seq.o++,items=lines.map(l=>({id:uid(),menuId:l.menuId,name:l.name,emoji:l.emoji,cat:l.cat,price:l.price,qty:l.qty,note:l.note||'',status:'pending'}));
-st.orders.push({id:uid(),no,table:t,note:nt||'',createdAt:now(),closedAt:null,items});
+st.orders.push({id:uid(),no,table:t,note:nt||'',createdAt:now(),closedAt:null,by:SS.g('ta_wname')||'',kby:'',items});
 const f=items.filter(i=>i.cat==='food').length;lg(st,'🧾',`โต๊ะ ${t} สั่งอาหาร ${f} + เครื่องดื่ม ${items.length-f}`);return{f,d:items.length-f,no}})}
 function setSt(o,i,s,x){mut(st=>{const r=find(st,o,i);if(!r)return;Object.assign(r.i,{status:s},x||{});
+if(s==='done'&&!r.o.kby)r.o.kby=SS.g('ta_kname')||'';
 const L={done:`ครัวทำ${r.i.name} โต๊ะ ${r.o.table} เสร็จ`,served:`เสิร์ฟ${r.i.name} โต๊ะ ${r.o.table} แล้ว`,delivered:`เคาน์เตอร์ส่ง${r.i.name} โต๊ะ ${r.o.table} แล้ว`,cancelled:`ยกเลิก${r.i.name} โต๊ะ ${r.o.table} (${(x&&x.reason)||'-'})`}[s];
 if(L)lg(st,{done:'🍳',served:'🍽️',delivered:'🥤',cancelled:'❌'}[s],L);sweep(st)})}
 function avail(ids,on){return mut(st=>{const prev=[],aff=[];for(const id of ids){const m=st.menu.find(x=>x.id===id);if(!m)continue;prev.push({id,a:m.avail});m.avail=on;
@@ -564,7 +565,7 @@ return `<div class="stc ${w?'w':'k'} rv" style="--d:${w?'.15':'.25'}s"><div clas
 <button class="btn ${w?'b-m':'b-p'} sm" data-a="tab" data-url="${esc(u)}">${ic('ex',14)} เปิดจอนี้ (แท็บใหม่)</button>
 <div style="display:flex;gap:8px"><button class="btn b-gh sm grow" data-a="nav" data-h="#/${k}?t=${tk}">เปิดในแท็บนี้</button>
 <button class="btn b-gh sm" data-a="copy" data-v="${esc(u)}">${ic('cp',14)}</button></div></div></div></div></div>`}
-function top(act){return `<header class="tb"><div class="tbi">
+function topbar(act){return `<header class="tb"><div class="tbi">
 <button class="brand" data-a="nav" data-h="#/counter"><span class="bm">🐜</span><span class="bn">ทรีแอนด์ THREE ANTs</span></button>
 <span class="badge">${ic('wl',15)} เว็บหลัก · เคาน์เตอร์</span>
 <nav class="tabs"><button class="tab ${act==='counter'?'on':''}" data-a="nav" data-h="#/counter">ภาพรวมร้าน</button><button class="tab ${act==='admin'?'on':''}" data-a="nav" data-h="#/admin">จัดการเมนู</button></nav>
@@ -573,10 +574,10 @@ function top(act){return `<header class="tb"><div class="tbi">
 /* ---------- views ---------- */
 const V={};
 V.portal=()=>`<div class="pg" style="padding-top:28px"><div class="hero">
-<div class="rv"><span class="eyeb">${ic('sp',14)} ระบบร้านดิจิทัล 100% · ฟรีบน GitHub + Render</span>
+<div class="rv">
 <h1 class="disp">ทรีแอนด์<br>THREE ANTs</h1>
 <p class="tag">เสิร์ฟรับออเดอร์บนมือถือ → ครัวเห็นเฉพาะอาหารตัวใหญ่เห็นชัด → เคาน์เตอร์จ่ายเครื่องดื่ม → เช็คบิลดิจิทัลโชว์ยอดสดให้ลูกค้าสแกนดู ทุกอุปกรณ์ซิงก์เรียลไทม์</p>
-<div class="chips"><span class="chip">${ic('tb',14)} ${TBL} โต๊ะ</span><span class="chip">${ic('nt',14)} ${S.menu.length} เมนู</span><span class="chip">${ic('gd',14)} 3 สถานี</span>${conn()}<span class="chip">${ic('ck2',14)} <span data-clk></span></span>${sndBtn()}</div></div>
+<div class="chips"><span class="chip">${ic('tb',14)} ${NT()} โต๊ะ</span><span class="chip">${ic('nt',14)} ${S.menu.length} เมนู</span><span class="chip">${ic('gd',14)} 3 สถานี</span>${conn()}<span class="chip">${ic('ck2',14)} <span data-clk></span></span>${sndBtn()}</div></div>
 <div class="login rv" style="--d:.1s" id="lc"><h2>${ic('ky',20)} แอดมินเข้าเว็บหลัก</h2>
 <div class="mu" style="font-size:13px">จัดการเมนู · จ่ายเครื่องดื่ม · เช็คบิล · ดูยอดขาย</div>
 <div class="hint">${ic('sp',13)} เริ่มต้น: <b class="mono">admin</b> / <b class="mono">1234</b> · เปลี่ยนรหัสได้ในจัดการเมนู</div>
@@ -594,7 +595,7 @@ V.portal=()=>`<div class="pg" style="padding-top:28px"><div class="hero">
 <div class="si">${ic('ck2',16)}<span><b>ปิดบิลไม่ได้ถ้ายังค้าง</b> — ครัวกด "เสร็จแล้ว" + เคาน์เตอร์กด "ส่งแล้ว" ครบก่อน</span></div>
 <div class="si">${ic('x',16)}<span><b>รายการยกเลิกไม่คิดเงิน</b> — ตัดออกจากยอดอัตโนมัติ ย้อนกลับได้ถ้ากดผิด</span></div>
 <div class="si">${ic('ca',16)}<span><b>ทอนเงินกันพลาด</b> — คำนวณเงินทอน ยืนยันไม่ได้ถ้ารับเงินขาด ย้อนบิลได้</span></div></div></div>
-<div class="foot"><span>🐜 ทรีแอนด์ THREE ANTs · ฟรี 100% บน Render</span><button class="btn b-gh sm" data-a="reset">${ic('un',14)} รีเซ็ตข้อมูลเดโม</button></div></div>`;
+<div class="foot"><span>🐜 ทรีแอนด์ THREE ANTs</span><button class="btn b-gh sm" data-a="reset">${ic('un',14)} รีเซ็ตข้อมูลเดโม</button></div></div>`;
 V.scan=()=>{const w=ui.scan==='waiter',tk=w?S.tokens.waiter:S.tokens.kitchen;
 return `<div class="scanw"><div class="scanc rv"><div class="sq"><b></b><b></b><b></b><b></b><div class="sl"></div></div>
 <span class="badge">${ic(w?'tray':'chef',15)} สถานี${w?'พนักงานเสิร์ฟ':'ห้องครัว'}</span>
@@ -620,14 +621,14 @@ return `<button class="${c}" data-a="tbl" data-t="${t}">${co}<span class="tcn">$
 V.counter=()=>{const os=openO().slice().sort((a,b)=>a.createdAt-b.createdAt),tks=os.map(dTicket).join(''),
 pd=os.reduce((s,o)=>s+o.items.filter(i=>i.cat==='drink'&&i.status==='pending').length,0),
 pf=flat().filter(x=>x.i.cat==='food'&&x.i.status==='pending').length,
-sales=S.bills.reduce((s,b)=>s+b.total,0),act=[...Array(TBL)].filter((_,i)=>info(i+1).has).length,
+sales=S.bills.reduce((s,b)=>s+b.total,0),act=[...Array(NT())].filter((_,i)=>info(i+1).has).length,
 dv=flat().filter(x=>x.i.cat==='drink'&&x.i.status==='delivered').sort((a,b)=>(b.i.deliveredAt||0)-(a.i.deliveredAt||0)).slice(0,4),
 dr=S.menu.filter(m=>m.cat==='drink');
-return top('counter')+`<div class="pg"><div class="stats">
+return topbar('counter')+`<div class="pg"><div class="stats">
 <div class="stat rv" style="--c:var(--gr)"><div class="sv mono" data-cnt="sales" data-v="${sales}">${B(sales)}</div><div class="slx">${ic('wl',15)} ยอดขายวันนี้</div></div>
 <div class="stat rv" style="--d:.06s;--c:var(--cy)"><div class="sv mono">${S.bills.length}</div><div class="slx">${ic('rc',15)} บิลที่ชำระแล้ว</div></div>
 <div class="stat rv" style="--d:.12s;--c:var(--wn)"><div class="sv mono">${pd+pf}</div><div class="slx">${ic('ck2',15)} ค้าง: ครัว ${pf} · เคาน์เตอร์ ${pd}</div></div>
-<div class="stat rv" style="--d:.18s;--c:var(--mg)"><div class="sv mono">${act}<span style="font-size:17px;color:var(--dim)">/${TBL}</span></div><div class="slx">${ic('tb',15)} โต๊ะที่ใช้งาน</div></div></div>
+<div class="stat rv" style="--d:.18s;--c:var(--mg)"><div class="sv mono">${act}<span style="font-size:17px;color:var(--dim)">/${NT()}</span></div><div class="slx">${ic('tb',15)} โต๊ะที่ใช้งาน</div></div></div>
 <div class="cg"><div style="display:flex;flex-direction:column;gap:18px">
 <section class="pnl rv" style="--d:.1s"><div class="ph"><span class="pt">${ic('cup',20)} คิวเครื่องดื่ม — รอส่ง</span><span class="pc">${pd}</span></div>
 <div class="pb">${tks||`<div class="emp"><b>🥤</b>ไม่มีเครื่องดื่มค้างส่ง<br>ออเดอร์ใหม่จะเด้งเข้าที่นี่ทันที</div>`}
@@ -635,7 +636,7 @@ ${dv.length?`<div class="hr"></div><div class="dim" style="font-size:13px;font-w
 <section class="pnl rv" style="--d:.16s"><div class="ph"><span class="pt">${ic('sp',20)} สต็อกเครื่องดื่ม</span><span class="mu" style="font-size:12.5px;margin-left:auto">แตะเพื่อสลับ</span></div>
 <div class="pb"><div class="stock">${dr.map(m=>`<button class="schip ${m.avail?'':'off'}" data-a="stk" data-id="${m.id}"><i></i>${mI(m.emoji,17)} ${esc(m.name)} · ${m.avail?'พร้อมขาย':'สินค้าหมด'}</button>`).join('')}</div></div></section></div>
 <section class="pnl rv" style="--d:.14s"><div class="ph"><span class="pt">${ic('tb',20)} โต๊ะ & เช็คบิล</span><span class="pc">${act} โต๊ะ</span><span class="mu" style="font-size:12.5px;margin-left:auto">🔔 ขอเช็คบิล · 🔒 ล็อก</span></div>
-<div class="pb"><div class="tg">${[...Array(TBL)].map((_,i)=>tCard(i+1)).join('')}</div></div></section></div>
+<div class="pb"><div class="tg">${[...Array(NT())].map((_,i)=>tCard(i+1)).join('')}</div></div></section></div>
 <div class="bg2"><section class="pnl rv" style="--d:.2s"><div class="ph"><span class="pt">${ic('rc',20)} ประวัติบิลวันนี้</span><span class="pc">${S.bills.length}</span></div>
 <div class="pb">${S.bills.length?S.bills.slice(0,8).map(b=>`<div class="hrow"><span class="chip">โต๊ะ ${b.table}</span><span class="mu" style="font-size:13px">#B-${b.no} · ${b.count} ชิ้น</span><span class="chip">${b.method==='cash'?ic('ca',13)+' เงินสด':ic('tr',13)+' โอน'}</span><span class="ham mono">${B(b.total)}</span><span class="dim mono" style="font-size:12px">${tm(b.paidAt)}</span></div>`).join(''):`<div class="emp"><b>🧾</b>ยังไม่มีบิลวันนี้</div>`}</div></section>
 <section class="pnl rv" style="--d:.24s"><div class="ph"><span class="pt">${ic('bell',20)} กิจกรรมล่าสุด</span><span style="margin-left:auto">${conn()}</span></div>
@@ -648,8 +649,9 @@ if(s==='name')l=l.slice().sort((a,b)=>a.name.localeCompare(b.name,'th'));
 return{l,drag:s==='manual'&&ui.admin.f==='all'&&!q}}
 V.admin=()=>{const c=ui.admin.cat,nd=S.menu.filter(m=>m.cat==='drink').length,nf=S.menu.filter(m=>m.cat==='food').length,
 {l,drag}=aList(),sel=ui.admin.sel,all=l.length&&l.every(m=>sel.has(m.id));
-return top('admin')+`<div class="pg" style="max-width:1020px">
+return topbar('admin')+`<div class="pg" style="max-width:1020px">
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px" class="rv"><h1 style="font-family:var(--fd);font-weight:600;font-size:25px">จัดการเมนู</h1><span class="chip">${S.menu.length} รายการ</span>
+<span class="chip" style="gap:8px">🪑 โต๊ะ <input id="ntin" class="in" style="width:58px;padding:4px 8px;font-size:13px;text-align:center" inputmode="numeric" value="${NT()}" maxlength="2"><button class="btn b-gh sm" data-a="ntset" style="padding:4px 10px">บันทึก</button></span>
 <button class="btn b-p" style="margin-left:auto" data-a="add">${ic('pl',16)} เพิ่มเมนู</button></div>
 <div class="cats rv" style="--d:.06s">
 <button class="cat d ${c==='drink'?'on':''}" data-a="acat" data-c="drink"><div class="ctn">ตัวเลือกที่ 1</div><div class="ctt">${ic('cup',18)} เครื่องดื่ม <span class="pc" style="--ac:var(--cy)">${nd}</span></div><div class="ctr">ออเดอร์หมวดนี้ → เคาน์เตอร์ (ส่งแล้ว / ยกเลิก / สินค้าหมด)</div></button>
@@ -682,15 +684,21 @@ return `<div class="wmc ${s?'on':''} ${off?'off':''}" data-a="wtok" data-id="${m
 <span class="wmp mono">${B(m.price)}</span>${m.desc?`<span class="dim" style="font-size:11.5px"> · ${esc(m.desc)}</span>`:''}</div>
 ${s?`<div class="stp" data-stop="1"><button class="stb" data-a="wmi" data-id="${m.id}" data-c="menu">${ic('mi',15)}</button><span class="stv mono">${s.qty}</span><button class="stb" data-a="wpl" data-id="${m.id}">${ic('pl',15)}</button></div>
 <div class="wmnote" data-stop="1"><input class="in" placeholder="หมายเหตุ เช่น ไม่เผ็ด, ไม่ใส่ผัก…" value="${esc(s.note)}" data-in="wnote" data-id="${m.id}" data-fk="wn${m.id}" maxlength="120"></div>`:''}</div>`}
-V.waiter=()=>{const t=ui.w.t,f=t?info(t):null,rdy=flat().filter(x=>x.i.cat==='food'&&x.i.status==='done').sort((a,b)=>(a.i.doneAt||0)-(b.i.doneAt||0)),
+V.waiter=()=>{const nm=SS.g('ta_wname');
+if(!nm)return `<div class="scanw"><div class="scanc rv"><span class="badge">${ic('tray',15)} พนักงานเสิร์ฟ</span>
+<h2 style="margin-top:14px">ลงชื่อก่อนเริ่มงาน</h2><p>ใส่ชื่อของคุณ — ระบบจะจำว่าใครรับออเดอร์โต๊ะไหน เวลาเช็คบิลจะได้รู้ว่าใครดูแล</p>
+<input class="in" id="wnamein" placeholder="เช่น น้ำ / แนน / บี" maxlength="20" style="text-align:center">
+<button class="btn b-m lg bl" style="margin-top:14px" data-a="wnameok">${ic('ck',18)} เริ่มงาน</button></div></div>`;
+const t=ui.w.t,f=t?info(t):null,rdy=flat().filter(x=>x.i.cat==='food'&&x.i.status==='done').sort((a,b)=>(a.i.doneAt||0)-(b.i.doneAt||0)),
 q=ui.w.q.trim().toLowerCase(),fi=m=>(m.name+' '+(m.desc||'')).toLowerCase().includes(q);
 let fo=S.menu.filter(m=>m.cat==='food'),dr=S.menu.filter(m=>m.cat==='drink');if(q){fo=fo.filter(fi);dr=dr.filter(fi)}
 let mh='';if(ui.w.cat!=='drink'&&fo.length)mh+=`<div class="wms">${ic('fire',15)} อาหาร · ส่งเข้าครัว</div>`+fo.map(wCard).join('');
 if(ui.w.cat!=='food'&&dr.length)mh+=`<div class="wms">${ic('cup',15)} เครื่องดื่ม · ส่งเคาน์เตอร์</div>`+dr.map(wCard).join('');
 if(!mh)mh='<div class="emp"><b>🔍</b>ไม่พบเมนูที่ค้นหา</div>';
-const ch=[...Array(TBL)].map((_,i)=>{const n=i+1,x=info(n);return `<button class="wt ${x.bill?'lk':x.has?'has':''} ${t===n?'on':''}" data-a="wtbl" data-t="${n}"><div class="wtn">${n}</div><div class="wts">${x.bill?'🔒 เช็คบิล':x.has?B(x.total):'ว่าง'}</div></button>`}).join('');
+const ch=[...Array(NT())].map((_,i)=>{const n=i+1,x=info(n);return `<button class="wt ${x.bill?'lk':x.has?'has':''} ${t===n?'on':''}" data-a="wtbl" data-t="${n}"><div class="wtn">${n}</div><div class="wts">${x.bill?'🔒 เช็คบิล':x.has?B(x.total):'ว่าง'}</div></button>`}).join('');
 const n=cNum(),tt=cTot();
 return `<div class="mob"><header class="wh"><span class="badge">${ic('tray',15)} พนักงานเสิร์ฟ</span><span class="chip" style="padding:4px 10px">🐜 THREE ANTs</span>
+<button class="chip" data-a="srename" data-w="w" title="เปลี่ยนชื่อ">${esc(nm)} ✎</button>
 <div style="margin-left:auto;display:flex;gap:7px;align-items:center">${conn()}${sndBtn()}<button class="ib" data-a="out" data-w="waiter">${ic('out',16)}</button></div></header>
 ${rdy.slice(0,3).map(x=>`<div class="rdy"><span style="font-size:24px">${mI(x.i.emoji,26)}</span><div class="rdt"><b>โต๊ะ ${x.o.table}</b> · ${esc(x.i.name)} ×${x.i.qty}<br><span class="mu" style="font-weight:500;font-size:11.5px">ครัวทำเสร็จแล้ว — นำไปเสิร์ฟได้เลย</span></div>
 <button class="btn b-g sm" data-a="serve" data-o="${x.o.id}" data-i="${x.i.id}">${ic('ck',14)} เสิร์ฟแล้ว</button></div>`).join('')}
@@ -712,7 +720,12 @@ ${i.note?`<div class="klnote">📝 ${esc(i.note)}</div>`:''}
 <div class="ka"><button class="btn b-g bdone" data-a="kdone" data-o="${o.id}" data-i="${i.id}">${ic('ck',22)} เสร็จแล้ว</button>
 <button class="btn b-r bcan" data-a="cxl" data-o="${o.id}" data-i="${i.id}" data-s="kitchen">${ic('x',20)} ยกเลิก</button></div></div>`).join('')}
 ${p.length>1?`<div class="hr"></div><button class="btn b-gh bl" data-a="kall" data-o="${o.id}" style="color:#4BE695;border-color:rgba(49,217,124,.4);font-size:19px;padding:16px">${ic('ck',20)} เสร็จทั้งใบ (${p.length} รายการ)</button>`:''}</div>`}
-V.kitchen=()=>{const os=openO().slice().sort((a,b)=>a.createdAt-b.createdAt),tks=os.map(kTicket).join(''),
+V.kitchen=()=>{const kn=SS.g('ta_kname');
+if(!kn)return `<div class="scanw"><div class="scanc rv"><span class="badge">${ic('chef',15)} ห้องครัว</span>
+<h2 style="margin-top:14px">ลงชื่อก่อนเริ่มงาน</h2><p>ใส่ชื่อของคุณ — ระบบจะจำว่าใครทำอาหารโต๊ะไหน เวลาเช็คบิลจะได้รู้</p>
+<input class="in" id="knamein" placeholder="เช่น แม่ครัว / บี" maxlength="20" style="text-align:center">
+<button class="btn b-p lg bl" style="margin-top:14px" data-a="knameok">${ic('ck',18)} เริ่มงาน</button></div></div>`;
+const os=openO().slice().sort((a,b)=>a.createdAt-b.createdAt),tks=os.map(kTicket).join(''),
 n=flat().filter(x=>x.i.cat==='food'&&x.i.status==='pending').length,rc=[];
 for(const o of S.orders)for(const i of o.items)if(i.cat==='food'&&['done','served','cancelled'].includes(i.status))rc.push({o,i});
 rc.sort((a,b)=>(b.i.cancelledAt||b.i.doneAt||0)-(a.i.cancelledAt||a.i.doneAt||0));
@@ -720,11 +733,11 @@ const todo=ui.k.tab==='todo';
 return `<header class="tb"><div class="tbi"><span class="brand"><span class="bm">🐜</span><span class="bn">ทรีแอนด์ THREE ANTs</span></span>
 <span class="badge">${ic('chef',15)} ห้องครัว</span>
 <div class="kf"><button class="tab ${todo?'on':''}" data-a="ktab" data-t="todo">กำลังทำ (${n})</button><button class="tab ${!todo?'on':''}" data-a="ktab" data-t="recent">ประวัติ</button></div>
-<div class="acts">${conn()}${fsBtn()}${sndBtn()}<span class="clock mono" data-clk></span><button class="ib" data-a="out" data-w="kitchen">${ic('out',18)}</button></div></div></header>
+<div class="acts">${kn?`<button class="chip" data-a="srename" data-w="k" title="เปลี่ยนชื่อ">${esc(kn)} ✎</button>`:''}${conn()}${fsBtn()}${sndBtn()}<span class="clock mono" data-clk></span><button class="ib" data-a="out" data-w="kitchen">${ic('out',18)}</button></div></div></header>
 <div class="pg"><div class="wnn rv" style="max-width:900px;font-size:15px">${ic('ey',18)} จอนี้แสดง<b>เฉพาะอาหาร</b> ตัวใหญ่พิเศษเพื่ออ่านชัดระยะไกล — ปุ่ม <b>ก− / ก+</b> บนแถบปรับขนาดเพิ่มได้ · เครื่องดื่มไปเคาน์เตอร์อัตโนมัติ</div>
 ${todo?(tks?`<div class="kb">${tks}</div>`:`<div class="kemp rv"><span class="wok">🍳<span class="stm"></span><span class="stm"></span><span class="stm"></span></span><h3>ยังไม่มีออเดอร์อาหาร</h3><p>พอพนักงานเสิร์ฟกดยืนยัน ออเดอร์จะเด้งขึ้นจอนี้พร้อมเสียงเตือน</p></div>`)
 :`<div class="krec">${rc.length?rc.slice(0,14).map(x=>`<div class="kr rv"><span>${mI(x.i.emoji,24)}</span><b>โต๊ะ ${x.o.table}</b><span>${esc(x.i.name)} ×${x.i.qty}</span>${x.i.status==='cancelled'?`<span class="sc s-x">ยกเลิก · ${esc(x.i.reason||'')}</span>`:`<span class="sc ${x.i.status==='served'?'s-v':'s-d'}">${x.i.status==='served'?'เสิร์ฟแล้ว':'เสร็จแล้ว'}</span>`}<span class="ftime">${tm(x.i.cancelledAt||x.i.doneAt||now())}</span></div>`).join(''):'<div class="emp"><b>🗒️</b>ยังไม่มีประวัติ</div>'}</div>`}</div>`};
-V.bill=()=>{const t=+ui.p.t||0;if(!(t>=1&&t<=TBL))return `<div class="billv"><div class="bvc"><div class="bvb">🐜 ทรีแอนด์ THREE ANTs</div><p class="mu">ลิงก์ไม่ถูกต้อง — สแกนคิวอาร์ที่เคาน์เตอร์อีกครั้ง</p></div></div>`;
+V.bill=()=>{const t=+ui.p.t||0;if(!(t>=1&&t<=NT()))return `<div class="billv"><div class="bvc"><div class="bvb">🐜 ทรีแอนด์ THREE ANTs</div><p class="mu">ลิงก์ไม่ถูกต้อง — สแกนคิวอาร์ที่เคาน์เตอร์อีกครั้ง</p></div></div>`;
 const f=info(t),lb=S.bills.find(b=>b.table===t),paid=lb&&now()-lb.paidAt<3e5&&!f.has;
 let inner=paid?`<div class="paid"><div class="ring">${ic('ck',48)}</div><h2>ชำระเรียบร้อยแล้ว</h2><div class="bva mono">${B(lb.total)}</div><p class="mu">ขอบคุณที่อุดหนุนค่ะ 🙏</p></div>`
 :f.has&&f.total>0?`<div class="bvt">โต๊ะ ${t}</div><div class="bvl">จำนวนเงินที่ต้องจ่ายทั้งหมด</div><div class="bva mono" data-cnt="bv" data-v="${f.total}">${B(f.total)}</div>
@@ -735,6 +748,7 @@ let inner=paid?`<div class="paid"><div class="ring">${ic('ck',48)}</div><h2>ช�
 return `<div class="billv"><div class="bvc rv"><div class="bvb"><span class="bm" style="width:28px;height:28px;font-size:15px">🐜</span> ทรีแอนด์ THREE ANTs · บิลดิจิทัล ${sndBtn()}</div>${inner}</div></div>`};
 /* ---------- overlays ---------- */
 function billDW(t){const f=info(t),l=flat(t),v=l.filter(x=>x.i.status!=='cancelled'),b=ui.bill,
+wn=[...new Set(l.map(x=>x.o.by).filter(Boolean))],kn=[...new Set(l.map(x=>x.o.kby).filter(Boolean))],
 recv=b.m==='cash'?(parseInt(b.recv||'0',10)||0):f.total,ch=recv-f.total,
 can=f.total>0&&(b.m==='transfer'?b.ok:ch>=0)&&!ui.paying,u=url(`#/bill?t=${t}`),q=QR.svg(u),
 row=x=>`<div class="blr"><span>${mI(x.i.emoji,20)}</span><span class="bln">${esc(x.i.name)} <span class="mu">×${x.i.qty}</span></span><span class="blp mono">${B(x.i.price*x.i.qty)}</span></div>`,
@@ -748,6 +762,7 @@ ${b.m==='cash'?`<div class="ch2"><button class="cb" data-a="bchip" data-v="${f.t
 ${b.qr?`<div class="qri">${q?`<div class="qrb">${q}</div>`:`<div class="qrf">${esc(u)}</div>`}<div class="mu" style="font-size:13px">ลูกค้าจะเห็น<b style="color:var(--am)">เฉพาะยอดเงิน</b> อัปเดตสด<br><button class="btn b-gh sm" style="margin-top:8px" data-a="tab" data-url="${esc(u)}">${ic('ex',13)} เปิดจอลูกค้า</button></div></div>`:''}`;
 return `<div class="scrim" data-a="x"></div><aside class="dw"><div class="dh"><h3>${ic('rc',20)} เช็คบิล · โต๊ะ ${t}</h3><button class="ib" data-a="x">${ic('x',16)}</button></div>
 <div class="db"><div class="lkn">${ic('lk',16)} โต๊ะถูกล็อก — เสิร์ฟสั่งเพิ่มไม่ได้จนกว่าจะชำระหรือยกเลิกเช็คบิล</div>
+${wn.length||kn.length?`<div class="mu" style="font-size:12.5px;margin:0 0 10px;display:flex;gap:14px;flex-wrap:wrap">${wn.length?`<span>👤 เสิร์ฟ: <b style="color:var(--ink)">${esc(wn.join(', '))}</b></span>`:''}${kn.length?`<span>🍳 ครัว: <b style="color:var(--ink)">${esc(kn.join(', '))}</b></span>`:''}</div>`:''}
 ${f.out?`<div class="wnn">${ic('ck2',16)} ยังค้าง ${f.out} รายการ — ปิดบิลไม่ได้จนกว่าจะครบ</div>`:''}
 <div style="font-size:13px;font-weight:800;color:#FFA168;margin-bottom:4px">🍳 อาหาร · ครัวทำแล้ว</div>${fo.length?fo.map(row).join(''):'<div class="dim" style="padding:4px 0">— ไม่มี —</div>'}
 <div style="font-size:13px;font-weight:800;color:#6FD9FF;margin:12px 0 4px">🥤 เครื่องดื่ม · ส่งแล้ว</div>${dr.length?dr.map(row).join(''):'<div class="dim" style="padding:4px 0">— ไม่มี —</div>'}
@@ -815,6 +830,10 @@ if(m.t==='vsave')return W(H('บันทึกมุมมอง','ey')+`<div c
 <p class="mu" style="font-size:12.5px">จำหมวด ${ui.admin.cat==='drink'?'เครื่องดื่ม':'อาหาร'} · ตัวกรอง · การเรียง · คำค้น</p></div>`,`<button class="btn b-gh" data-a="x">ยกเลิก</button><button class="btn b-p" data-a="vok">${ic('ck',15)} บันทึก</button>`);
 if(m.t==='restore')return W(H('กู้คืนจากไฟล์','ul')+`<div class="mb">แทนที่ข้อมูลทั้งหมดด้วย <b>${esc(m.name)}</b><br>เมนู ${m.d.menu.length} · ออเดอร์ ${m.d.orders.length} · บิล ${m.d.bills.length}<br><span class="mu">ทุกอุปกรณ์ซิงก์ตามทันที</span></div>`,
 `<button class="btn b-gh" data-a="x">ไม่ทำ</button><button class="btn b-p" data-a="rok">${ic('ul',15)} กู้คืน</button>`);
+if(m.t==='staff'){const w=m.who==='w';
+return W(H('ลงชื่อพนักงาน',w?'tray':'chef')+`<div class="mb"><div class="fd"><label>${w?'ชื่อพนักงานเสิร์ฟ':'ชื่อแม่ครัว'}</label><input class="in" id="snmin" data-in="snm" data-fk="snm" value="${esc(m.name)}" placeholder="เช่น น้ำ / แนน / บี" maxlength="20"></div>
+<p class="mu" style="font-size:12.5px">ชื่อจะแสดงในเช็คบิลว่าถูกโต๊ะนั้นใครดูแล — กรอกชื่อจริงของตัวเองนะ</p></div>`,
+`<button class="btn b-gh" data-a="x">ยกเลิก</button><button class="btn b-p" data-a="snmsave">${ic('ck',15)} บันทึกชื่อ</button>`)}
 if(m.t==='pw')return W(H('ตั้งรหัสแอดมินใหม่','ky')+`<div class="mb"><div class="fd"><label>รหัสใหม่ (≥ 4 ตัว)</label><input class="in" type="password" data-in="p1" data-fk="p1" value="${esc(m.p1)}"></div>
 <div class="fd"><label>ยืนยันรหัสใหม่</label><input class="in" type="password" data-in="p2" data-fk="p2" value="${esc(m.p2)}"></div>${m.err?`<div class="err">${esc(m.err)}</div>`:''}
 <p class="mu" style="font-size:12.5px">ลิงก์ร้านเป็นสาธารณะ — ควรเปลี่ยนจาก 1234 ทันที</p></div>`,`<button class="btn b-gh" data-a="x">ยกเลิก</button><button class="btn b-p" data-a="pwok">${ic('ck',15)} บันทึกรหัส</button>`);
@@ -848,6 +867,12 @@ case'snd':LS.s('ta_snd',SND.on()?'0':'1');if(SND.on())SND.p('tap');render();toas
 case'fs':ui.fs=cl(ui.fs+ +D.d,0,FS.length-1);LS.s('ta_fs',ui.fs);render();SND.p('tap');break;
 case'out':SS.d('ta_'+D.w);ui.dw=ui.md=null;toast('ออกจากระบบแล้ว','info');nav('#/');break;
 case'qr':ui.md={t:'qr'};overlay();SND.p('tap');break;
+case'wnameok':case'knameok':{const nm=(($(a==='wnameok'?'#wnamein':'#knamein')||{}).value||'').trim();
+if(nm.length<2){toast('กรุณาใส่ชื่อตัวเองก่อนเริ่มงาน','warn',{e:'✏️'});SND.p('err');break}
+SS.s(a==='wnameok'?'ta_wname':'ta_kname',nm);SND.p('done');toast(`สวัสดี ${esc(nm)} — เริ่มงานได้เลย`,'ok');render();break}
+case'srename':ui.md={t:'staff',who:D.w,name:SS.g(D.w==='w'?'ta_wname':'ta_kname')||''};overlay();SND.p('tap');break;
+case'snmsave':{const m=ui.md,nm=(m.name||'').trim();if(nm.length<2){toast('กรุณาใส่ชื่อ','warn');SND.p('err');break}
+SS.s(m.who==='w'?'ta_wname':'ta_kname',nm);ui.md=null;render();SND.p('done');toast(`บันทึกชื่อ "${esc(nm)}" แล้ว`,'ok');break}
 case'x':if(ui.paying)break;ui.md=ui.dw=null;overlay();break;
 case'undo':{const f=UM[D.id];if(f){f();delete UM[D.id]}const t=el.closest('.toast');t&&t.remove();break}
 case'tbl':{const t=+D.t;info(t).bill?openBill(t):(ui.dw={t:'table',n:t},overlay(),SND.p('tap'));break}
@@ -876,6 +901,8 @@ case'stkoff':{const id=D.id,{aff}=avail([id],false),me=menu(id);ui.md=null;overl
 toast(`"${esc(me?me.name:'')}" สินค้าหมด${aff.length?` · ยกเลิกค้าง ${aff.length}`:''}`,'warn',{e:'⛔',undo:()=>{mut(st=>{const m=st.menu.find(x=>x.id===id);if(m)m.avail=true;
 aff.forEach(a=>{const r=find(st,a.o,a.i);if(r&&r.i.status==='cancelled'&&r.i.reason==='สินค้าหมด'){r.i.status=a.p;delete r.i.reason;delete r.i.cancelledAt;revive(st,r.o)}})});toast('ย้อนกลับแล้ว','ok')}});break}
 case'stkon':avail([D.id],true);ui.md=null;overlay();SND.p('done');toast('กลับมาพร้อมขาย ✓','ok');break;
+case'ntset':{const n=parseInt((($('#ntin')||{}).value||''),10);if(!n||n<1||n>30){toast('จำนวนโต๊ะต้องเป็น 1–30','warn',{e:'🪑'});SND.p('err');break}
+mut(st=>{st.nTables=n;lg(st,'🪑',`ตั้งจำนวนโต๊ะ ${n}`)});render();SND.p('done');toast(`ตั้งจำนวนโต๊ะ ${n} แล้ว — ทุกจออัปเดตทันที`,'ok');break}
 case'acat':ui.admin.cat=D.c;ui.admin.sel.clear();ui.admin.v=null;render();break;
 case'afil':ui.admin.f=D.f;ui.admin.v=null;render();break;
 case'add':ui.md={t:'form',id:null,err:'',f:{cat:ui.admin.cat,name:'',price:'',desc:'',emoji:ui.admin.cat==='drink'?'🥤':'🍛',avail:true}};overlay();setTimeout(()=>{const i=$('#mfn');i&&i.focus()},50);break;
@@ -913,7 +940,7 @@ const rows=[['บิล','โต๊ะ','เวลา','วิธีชำระ
 dl('three-ants-bills-'+new Date().toISOString().slice(0,10)+'.csv','\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');toast('ส่งออก CSV แล้ว','ok',{e:'📊'});break}
 case'ropen':{const i=$('#rf');i&&i.click();break}
 case'rok':{const d=ui.md.d,snap=JSON.stringify(S);mut(st=>{Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,d);
-st.v=1;st.auth=st.auth||{pass:'1234'};st.menu=Array.isArray(st.menu)?st.menu:[];st.orders=Array.isArray(st.orders)?st.orders:[];st.bills=Array.isArray(st.bills)?st.bills:[];st.log=Array.isArray(st.log)?st.log:[];st.tables=st.tables||{};st.tokens=st.tokens||{waiter:'W-3ANT',kitchen:'K-3ANT'};st.seq=st.seq||{o:1,b:1};lg(st,'📦','กู้คืนจากไฟล์สำรอง')});ui.md=null;render();SND.p('done');
+st.v=1;st.auth=st.auth||{pass:'1234'};st.menu=Array.isArray(st.menu)?st.menu:[];st.orders=Array.isArray(st.orders)?st.orders:[];st.bills=Array.isArray(st.bills)?st.bills:[];st.log=Array.isArray(st.log)?st.log:[];st.tables=st.tables||{};st.tokens=st.tokens||{waiter:'W-3ANT',kitchen:'K-3ANT'};st.seq=st.seq||{o:1,b:1};if(!st.nTables)st.nTables=12;lg(st,'📦','กู้คืนจากไฟล์สำรอง')});ui.md=null;render();SND.p('done');
 toast('กู้คืนข้อมูลแล้ว','ok',{e:'📦',undo:()=>{mut(st=>{Object.keys(st).forEach(k=>delete st[k]);Object.assign(st,JSON.parse(snap))});toast('ย้อนกู้คืนแล้ว','ok')}});break}
 case'pwopen':ui.md={t:'pw',p1:'',p2:'',err:''};overlay();break;
 case'pwok':{const m=ui.md;if(m.p1.length<4){m.err='รหัสต้องยาว ≥ 4 ตัว';overlay();SND.p('err');break}
@@ -949,7 +976,7 @@ case'ktab':ui.k.tab=D.t;render();break;
 case'kdone':{const r0=find(S,D.o,D.i),pv=r0?r0.i.status:null;setSt(D.o,D.i,'done',{doneAt:now()});SND.p('done');
 toast('เสร็จแล้ว ✓ แจ้งเสิร์ฟเรียบร้อย','ok',{e:'🍳',undo:pv?()=>{mut(st=>{const r=find(st,D.o,D.i);if(r){r.i.status=pv;delete r.i.doneAt}});toast('ย้อนกลับแล้ว','ok')}:undefined});break}
 case'kall':{const prev={};{const o=S.orders.find(x=>x.id===D.o);o&&o.items.forEach(i=>{if(i.cat==='food'&&i.status==='pending')prev[i.id]=i.status})}
-mut(st=>{const o=st.orders.find(x=>x.id===D.o);if(!o)return;let n=0;o.items.forEach(i=>{if(i.cat==='food'&&i.status==='pending'){i.status='done';i.doneAt=now();n++}});lg(st,'🍳',`ครัวทำออเดอร์ #${o.no} โต๊ะ ${o.table} เสร็จทั้งใบ (${n})`)});SND.p('done');
+mut(st=>{const o=st.orders.find(x=>x.id===D.o);if(!o)return;let n=0;o.items.forEach(i=>{if(i.cat==='food'&&i.status==='pending'){i.status='done';i.doneAt=now();n++}});if(!o.kby)o.kby=SS.g('ta_kname')||'';lg(st,'🍳',`ครัวทำออเดอร์ #${o.no} โต๊ะ ${o.table} เสร็จทั้งใบ (${n})`)});SND.p('done');
 toast('เสร็จทั้งใบ ✓','ok',{e:'🍳',undo:()=>{mut(st=>{const o=st.orders.find(x=>x.id===D.o);if(!o)return;o.items.forEach(i=>{if(prev[i.id]!==undefined&&i.status==='done'){i.status=prev[i.id];delete i.doneAt}});lg(st,'↩️',`ย้อนเสร็จทั้งใบ ออเดอร์ #${o.no}`)});toast('ย้อนกลับแล้ว','ok')}});break}
 }});
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset.in;if(!k)return;
@@ -962,6 +989,7 @@ else if(k==='mf'&&ui.md)ui.md.f[el.dataset.k]=el.value;
 else if(k==='vn'&&ui.md)ui.md.name=el.value;
 else if(k==='p1'&&ui.md)ui.md.p1=el.value;
 else if(k==='p2'&&ui.md)ui.md.p2=el.value;
+else if(k==='snm'&&ui.md)ui.md.name=el.value;
 else if(k==='lu')ui.luser=el.value});
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset.ch;if(!k)return;
 if(k==='asort'){ui.admin.s=el.value;ui.admin.v=null;render()}
@@ -986,7 +1014,7 @@ document.addEventListener('dragend',()=>{ui.drag=null;$$('.dg').forEach(x=>x.cla
 /* ---------- boot ---------- */
 (async()=>{S=load();
 if(location.protocol==='file:'){route();return}
-$('#app').innerHTML=`<div class="scanw"><div class="scanc"><div class="spin"></div><h2>🐜 กำลังเชื่อมต่อทรีแอนด์ THREE ANTs…</h2><p>เซิร์ฟเวอร์ฟรีอาจใช้เวลาปลุก 30–60 วินาทีในครั้งแรกของวัน รอสักครู่ได้เลย</p></div></div>`;
+$('#app').innerHTML=`<div class="scanw"><div class="scanc"><div class="spin"></div><h2>🐜 กำลังเชื่อมต่อทรีแอนด์ THREE ANTs…</h2><p>ระบบอาจใช้เวลาตื่น 30–60 วินาทีในครั้งแรกของวัน รอสักครู่ได้เลย</p></div></div>`;
 try{const c=new AbortController(),to=setTimeout(()=>c.abort(),60000);
 const r=await fetch('/api/state',{signal:c.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw 0;
 const s=await r.json();Net.live=1;
