@@ -416,7 +416,7 @@ for(let i=0;i<15;i++){const b=((F>>i)&1)===1;if(i<6)M[i][8]=b;else if(i<8)M[i+1]
 M[n-8][8]=true;let inc=-1,r=n-1,bit=7,byi=0;
 for(let c=n-1;c>0;c-=2){if(c===6)c--;for(;;){for(let k=0;k<2;k++){if(M[r][c-k]===null){let d=byi<o.length?((o[byi]>>>bit)&1)===1:false;if((r+c-k)%2===0)d=!d;M[r][c-k]=d;if(--bit===-1){byi++;bit=7}}}r+=inc;if(r<0||r>=n){r-=inc;inc=-inc;break}}}
 return M}
-return{svg(t){const M=make(t);if(!M)return null;const n=M.length,q=4,s=(n+8)*4;let r='';for(let y=0;y<n;y++)for(let x2=0;x2<n;x2++)if(M[y][x2])r+=`<rect x="${(x2+q)*4}" y="${(y+q)*4}" width="4" height="4"/>`;return `<svg viewBox="0 0 ${s} ${s}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><g fill="#1B1236">${r}</g></svg>`}}})();
+return{svg(t){const M=make(t);if(!M)return null;const n=M.length,q=4,s=(n+8)*4;let r='';for(let y=0;y<n;y++)for(let x2=0;x2<n;x2++)if(M[y][x2])r+=`<rect x="${(x2+q)*4}" y="${(y+q)*4}" width="4" height="4"/>`;return `<svg viewBox="0 0 ${s} ${s}" width="${s}" height="${s}" shape-rendering="crispEdges" style="display:block"><rect width="${s}" height="${s}" fill="#fff"/><g fill="#1B1236">${r}</g></svg>`}}})();
 /* ---- sound ---- */
 const SND={c:null,on:()=>LS.g('ta_snd')!=='0',
 en(){if(!this.on())return null;try{if(!this.c)this.c=new(window.AudioContext||window.webkitAudioContext)();if(this.c.state==='suspended')this.c.resume();return this.c}catch(e){return null}},
