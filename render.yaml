@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: three-ants
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: echo "no build needed"
+    startCommand: node server.js
+    autoDeploy: true
