@@ -25,9 +25,9 @@ function send(res, code, obj) {
 }
 function readBody(req) {
   return new Promise((ok, no) => {
-    let b = '', n = 0;
-    req.on('data', c => { n += c.length; if (n > 2e6) { no(new Error('too big')); req.destroy(); } b += c; });
-    req.on('end', () => ok(b)); req.on('error', no);
+    const ch = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > 2e6) { no(new Error('too big')); req.destroy(); } ch.push(c); });
+    req.on('end', () => ok(Buffer.concat(ch).toString('utf8'))); req.on('error', no);
   });
 }
 http.createServer(async (req, res) => {

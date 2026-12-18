@@ -495,6 +495,7 @@ const menu=id=>S.menu.find(m=>m.id===id);
 const chip=i=>{const m={pending:i.cat==='food'?['s-p','กำลังทำ']:['s-p','รอส่ง'],done:['s-d','เสร็จแล้ว'],served:['s-v','เสิร์ฟแล้ว'],delivered:['s-v','ส่งแล้ว'],cancelled:['s-x','ยกเลิก']}[i.status]||['s-p',i.status];return `<span class="sc ${m[0]}">${m[1]}</span>`};
 const url=h=>location.href.split('#')[0]+h;
 const pubBase=()=>{const b=(S.pub||'').trim().replace(/\/+$/,'');return b||location.href.split('#')[0]};
+const localBase=()=>{const b=pubBase();return location.protocol==='file:'||!/^https?:\/\//i.test(b)||/^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(b)||/\.local(:|\/|$)/i.test(b)};
 function sig(){let a=0,b=0,c=0;for(const{i}of flat()){if(i.status==='pending')i.cat==='food'?a++:b++;if(i.cat==='food'&&i.status==='done')c++}return{a,b,c,p:S.bills.length}}
 function alerts(p){if(!p)return;const s=sig();
 if(ui.r==='kitchen'&&s.a>p.a){SND.p('new');toast('ออเดอร์อาหารใหม่เข้าครัว!','info',{e:'🍳'})}
@@ -543,8 +544,8 @@ function route(){const h=(location.hash||'#/').replace(/^#/,''),[pa,q]=h.split('
 if(q)q.split('&').forEach(kv=>{const[k,v]=kv.split('=');p[k]=decodeURIComponent(v||'')});ui.p=p;
 let r={'/':'portal','/counter':'counter','/admin':'admin','/waiter':'waiter','/kitchen':'kitchen','/bill':'bill'}[pa||'/']||'portal';
 if((r==='counter'||r==='admin')&&!SS.g('ta_admin')){r='portal';toast('กรุณาล็อกอินแอดมินก่อน','warn');history.replaceState(null,'','#/')}
-if(r==='waiter'){if(p.t===S.tokens.waiter)SS.s('ta_waiter',p.t);else if(!SS.g('ta_waiter')){r='scan';ui.scan='waiter'}}
-if(r==='kitchen'){if(p.t===S.tokens.kitchen)SS.s('ta_kitchen',p.t);else if(!SS.g('ta_kitchen')){r='scan';ui.scan='kitchen'}}
+if(r==='waiter'){if(p.t===S.tokens.waiter)SS.s('ta_waiter',p.t);else if(SS.g('ta_waiter')!==S.tokens.waiter){r='scan';ui.scan='waiter'}}
+if(r==='kitchen'){if(p.t===S.tokens.kitchen)SS.s('ta_kitchen',p.t);else if(SS.g('ta_kitchen')!==S.tokens.kitchen){r='scan';ui.scan='kitchen'}}
 ui.r=r;ui.md=null;ui.dw=null;document.body.classList.remove('lock');render();scrollTo(0,0)}
 const nav=h=>{location.hash===h?route():location.hash=h};addEventListener('hashchange',route);
 function focusKeep(f){const a=document.activeElement,k=a&&a.dataset?a.dataset.fk:null;let s,e;try{s=a.selectionStart;e=a.selectionEnd}catch(x){}
@@ -557,7 +558,7 @@ const fsBtn=()=>`<div class="fsz"><button data-a="fs" data-d="-1" title="ลด�
 const conn=()=>{const l=Net.live&&!Net.down,w=Net.live&&Net.down;
 return `<span class="conn" id="conn"><i style="${l?'':'background:var(--wn);box-shadow:0 0 8px var(--wn)'}"></i><span>${l?'สด · ออนไลน์':w?'ออฟไลน์ชั่วคราว':'เดโมในเครื่อง'}</span></span>`};
 const elTag=ts=>`<span class="el ${heat(ts)}" data-el="${ts}">${elTxt(ts)}</span>`;
-function qrCard(k){const w=k==='waiter',tk=w?S.tokens.waiter:S.tokens.kitchen,u=pubBase()+`#/${k}?t=${tk}`;
+function qrCard(k){const w=k==='waiter',tk=w?S.tokens.waiter:S.tokens.kitchen,u=pubBase()+`#/${k}?t=${tk}`,sv=QR.svg(u);
 return `<div class="stc ${w?'w':'k'} rv" style="--d:${w?'.15':'.25'}s"><div class="sch"><div class="sci">${ic(w?'tray':'chef',24)}</div>
 <div><h3>${w?'พนักงานเสิร์ฟ':'ห้องครัว (แม่ครัว)'}</h3><p>${w?'รับออเดอร์ผ่านมือถือ · ระบุโต๊ะ + หมายเหตุ':'เห็นเฉพาะอาหาร · ตัวใหญ่เห็นชัด · เขียวเสร็จ / แดงยกเลิก'}</p></div></div>
 <div class="scg">${sv?`<div class="qrb">${sv}</div>`:`<div class="qrf"><b>ลิงก์เข้าสถานี</b><br>${esc(u)}</div>`}
@@ -565,7 +566,7 @@ return `<div class="stc ${w?'w':'k'} rv" style="--d:${w?'.15':'.25'}s"><div clas
 <span class="tok">โทเคน · ${tk}</span><div class="sca">
 <button class="btn ${w?'b-m':'b-p'} sm" data-a="tab" data-url="${esc(u)}">${ic('ex',14)} เปิดจอนี้ (แท็บใหม่)</button>
 <div style="display:flex;gap:8px"><button class="btn b-gh sm grow" data-a="nav" data-h="#/${k}?t=${tk}">เปิดในแท็บนี้</button>
-<button class="btn b-gh sm" data-a="copy" data-v="${esc(u)}">${ic('cp',14)}</button></div></div></div></div></div>`}
+<button class="btn b-gh sm" data-a="copy" data-v="${esc(u)}">${ic('cp',14)}</button></div></div></div></div>${localBase()?`<div class="wnn" style="margin:12px 0 0">${ic('qr',15)} เครื่องนี้เปิดด้วยลิงก์ภายใน (${esc(location.protocol==='file:'?'ไฟล์ในเครื่อง':location.host)}) — มือถือเครื่องอื่นจะสแกนไม่ได้ กดปุ่มคิวอาร์มุมขวาบนแล้วใส่ลิงก์สาธารณะของเว็บ</div>`:''}</div>`}
 function topbar(act){return `<header class="tb"><div class="tbi">
 <button class="brand" data-a="nav" data-h="#/counter"><span class="bm">🐜</span><span class="bn">ทรีแอนด์ THREE ANTs</span></button>
 <span class="badge">${ic('wl',15)} เว็บหลัก · เคาน์เตอร์</span>
@@ -602,7 +603,7 @@ return `<div class="scanw"><div class="scanc rv"><div class="sq"><b></b><b></b><
 <span class="badge">${ic(w?'tray':'chef',15)} สถานี${w?'พนักงานเสิร์ฟ':'ห้องครัว'}</span>
 <h2>เข้าใช้งานด้วยการสแกนคิวอาร์</h2><p>เปิดกล้องมือถือสแกนคิวอาร์สถานีนี้บน<b>เว็บหลัก (เคาน์เตอร์)</b> เพื่อล็อกอินอัตโนมัติ — ลิงก์นี้ไม่มีโทเคน</p>
 <div style="display:flex;flex-direction:column;gap:9px"><button class="btn b-p bl" data-a="nav" data-h="#/">${ic('wl',16)} ไปเว็บหลักเพื่อดูคิวอาร์</button>
-<button class="btn b-gh bl" data-a="nav" data-h="#/${ui.scan}?t=${tk}">${ic('sp',16)} ทดลองเข้าใช้งาน (เดโม)</button></div></div></div>`};
+${Net.live?'':`<button class="btn b-gh bl" data-a="nav" data-h="#/${ui.scan}?t=${tk}">${ic('sp',16)} ทดลองเข้าใช้งาน (เดโม)</button>`}</div></div></div>`};
 function dTicket(o){const p=o.items.filter(i=>i.cat==='drink'&&i.status==='pending');if(!p.length)return'';
 return `<div class="tk tin"><div class="th"><span class="tt">โต๊ะ ${o.table}</span><span class="tn">#${o.no}</span>${elTag(o.createdAt)}</div>
 ${o.note?`<div class="nt">${ic('nt',15)} ${esc(o.note)}</div>`:''}
@@ -800,7 +801,15 @@ ${!f.req&&!f.bill?`<button class="btn b-ag sm" style="margin-left:auto" data-a="
 function modal(){const m=ui.md;if(!m)return'';
 const H=(t,i)=>`<div class="mh"><h3>${ic(i,20)} ${t}</h3><button class="ib" data-a="x">${ic('x',16)}</button></div>`,
 W=(b,f)=>`<div class="scrim" data-a="x"></div><div class="md">${b}${f?`<div class="mf">${f}</div>`:''}</div>`;
-if(m.t==='qr')return `<div class="scrim" data-a="x"></div><div class="md" style="width:min(580px,calc(100vw - 32px))">${H('คิวอาร์เข้าสถานีพนักงาน','qr')}<div class="mb" style="display:flex;flex-direction:column;gap:20px"><label>ลิงก์สาธารณะสำหรับเครื่องอื่น</label><input class="in" id="pubin" value="${esc(S.pub||'')}" placeholder="${esc(location.href.split('#')[0])}" maxlength="200"><p class="mu" style="font-size:11.5px;margin-top:5px">ถ้าเปิดเว็บด้วย localhost เครื่องอื่นจะสแกนไม่ได้ — ใส่ลิงก์จริง เช่น https://ชื่อเว็บ.onrender.com แล้วกดบันทึก QR จะเปลี่ยนตาม</p></div><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn b-gh sm" data-a="x">ปิด</button><button class="btn b-p sm" data-a="pubok">${ic('ck',14)} บันทึกลิงก์</button></div></div></div>`;
+if(m.t==='qr'){const base=pubBase(),loc=localBase(),tq=Math.min(Math.max(+(ui.qrT||1),1),NT()),bu=base+'#/bill?t='+tq,bq=QR.svg(bu),
+item=(k,lab)=>{const tk=k==='waiter'?S.tokens.waiter:S.tokens.kitchen,u=base+`#/${k}?t=${tk}`,sv=QR.svg(u);
+return `<div class="qri"><div class="qrb" style="width:124px;flex-shrink:0">${sv||`<div class="qrf">${esc(u)}</div>`}</div><div style="min-width:0"><b>${lab}</b><div class="mu" style="font-size:12px;word-break:break-all;margin-top:5px">${esc(u)}</div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn b-gh sm" data-a="copy" data-v="${esc(u)}">${ic('cp',13)} คัดลอกลิงก์</button><button class="btn b-gh sm" data-a="tab" data-url="${esc(u)}">${ic('ex',13)} เปิดจอ</button></div></div></div>`};
+return `<div class="scrim" data-a="x"></div><div class="md" style="width:min(600px,calc(100vw - 32px))">${H('คิวอาร์สำหรับสแกนเข้าใช้งาน','qr')}<div class="mb" style="display:flex;flex-direction:column;gap:12px">
+${loc?`<div class="wnn" style="margin:0">${ic('qr',16)} <span>ตอนนี้เปิดเว็บด้วย <b>${esc(location.protocol==='file:'?'ไฟล์ในเครื่อง':location.host)}</b> — QR ด้านล่างใช้กับมือถือเครื่องอื่นไม่ได้ กรุณาใส่ลิงก์สาธารณะของเว็บ (เช่น https://three-ants.onrender.com) แล้วกดบันทึกลิงก์</span></div>`:`<div class="lkn" style="margin:0">${ic('ck',16)} <span>สแกน QR ด้านล่างด้วยกล้องมือถือเครื่องอื่นได้ทันที — ลิงก์ชี้ไปที่ <b>${esc(base)}</b></span></div>`}
+${item('waiter',`${ic('tray',15)} พนักงานเสิร์ฟ`)}${item('kitchen',`${ic('chef',15)} ห้องครัว`)}
+<div class="qri"><div class="qrb" style="width:124px;flex-shrink:0">${bq||`<div class="qrf">${esc(bu)}</div>`}</div><div style="min-width:0"><b>${ic('rc',15)} คิวอาร์ลูกค้า (ดูยอดเงิน)</b><div style="display:flex;gap:6px;align-items:center;margin-top:8px"><select class="in" style="width:auto" data-ch="qrt">${[...Array(NT())].map((_,i)=>`<option value="${i+1}" ${tq===i+1?'selected':''}>โต๊ะ ${i+1}</option>`).join('')}</select><button class="btn b-gh sm" data-a="copy" data-v="${esc(bu)}">${ic('cp',13)} คัดลอก</button></div><div class="mu" style="font-size:12px;word-break:break-all;margin-top:6px">${esc(bu)}</div></div></div>
+<div class="fd"><label>ลิงก์สาธารณะสำหรับเครื่องอื่น</label><input class="in" id="pubin" value="${esc(S.pub||'')}" placeholder="${esc(location.href.split('#')[0])}" maxlength="200"><p class="mu" style="font-size:11.5px;margin-top:5px">ถ้าเปิดเว็บด้วย localhost หรือไฟล์ในเครื่อง ให้ใส่ลิงก์จริง เช่น https://three-ants.onrender.com แล้วกดบันทึกลิงก์ QR ทั้งหมดจะเปลี่ยนตามทันที</p></div>
+<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn b-gh sm" data-a="x">ปิด</button><button class="btn b-p sm" data-a="pubok">${ic('ck',14)} บันทึกลิงก์</button></div></div></div>`}
 if(m.t==='cxl'){const r=find(S,m.o,m.i);if(!r)return'';const K=m.s==='kitchen',rs=K?['วัตถุดิบหมด','เมนูนี้ทำไม่ได้','อื่น ๆ']:['สินค้าหมด','ลูกค้าขอยกเลิก','อื่น ๆ'];
 return W(H('ยกเลิกรายการ','x')+`<div class="mb">ยกเลิก <b>${mI(r.i.emoji,18)} ${esc(r.i.name)} ×${r.i.qty}</b> ของ <b style="color:var(--ac)">โต๊ะ ${r.o.table}</b> — ตัดออกจากบิลทันที (ย้อนกลับได้)
 <div class="wl" style="margin-top:14px">เหตุผล</div><div class="ch2">${rs.map(x=>`<button class="cb ${m.r===x?'on':''}" data-a="cxlr" data-r="${esc(x)}">${esc(x)}</button>`).join('')}</div></div>`,
@@ -865,7 +874,7 @@ case'copy':{const t=D.v,d=()=>toast('คัดลอกลิงก์แล้�
 case'snd':LS.s('ta_snd',SND.on()?'0':'1');if(SND.on())SND.p('tap');render();toast(SND.on()?'เปิดเสียงแล้ว':'ปิดเสียงทั้งหมด','info',{e:SND.on()?'🔊':'🔇'});break;
 case'fs':ui.fs=cl(ui.fs+ +D.d,0,FS.length-1);LS.s('ta_fs',ui.fs);render();SND.p('tap');break;
 case'out':SS.d('ta_'+D.w);ui.dw=ui.md=null;toast('ออกจากระบบแล้ว','info');nav('#/');break;
-case'pubok':{const v=(($('#pubin')||{}).value||'').trim().replace(/\/+$/,'');mut(st=>{st.pub=v;lg(st,'🔗',v?'ตั้งลิงก์สาธารณะ':'ใช้ลิงก์หน้าปัจจุบัน')});ui.md=null;render();SND.p('done');toast(v?'บันทึกลิงก์สาธารณะแล้ว — QR ทุกอันใช้ลิงก์นี้':'ล้างลิงก์ — QR ใช้ลิงก์หน้าปัจจุบัน','ok');break}
+case'pubok':{const v=(($('#pubin')||{}).value||'').trim().split('#')[0].replace(/\/+$/,'');if(v&&!/^https?:\/\/[^\s/]+/i.test(v)){toast('ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://','warn',{e:'⚠️'});SND.p('err');break}mut(st=>{st.pub=v;lg(st,'🔗',v?'ตั้งลิงก์สาธารณะ':'ใช้ลิงก์หน้าปัจจุบัน')});ui.md={t:'qr'};render();SND.p('done');toast(v?'บันทึกลิงก์สาธารณะแล้ว — QR ทุกอันใช้ลิงก์นี้':'ล้างลิงก์ — QR ใช้ลิงก์หน้าปัจจุบัน','ok');break}
 case'qr':ui.md={t:'qr'};overlay();SND.p('tap');break;
 case'wnameok':case'knameok':{const nm=(($(a==='wnameok'?'#wnamein':'#knamein')||{}).value||'').trim();
 if(nm.length<2){toast('กรุณาใส่ชื่อตัวเองก่อนเริ่มงาน','warn',{e:'✏️'});SND.p('err');break}
@@ -990,6 +999,7 @@ else if(k==='snm'&&ui.md)ui.md.name=el.value;
 else if(k==='lu')ui.luser=el.value});
 document.addEventListener('change',e=>{const el=e.target,k=el.dataset.ch;if(!k)return;
 if(k==='asort'){ui.admin.s=el.value;ui.admin.v=null;render()}
+else if(k==='qrt'){ui.qrT=+el.value||1;overlay()}
 else if(k==='btrok'){ui.bill.ok=el.checked;calc()}
 else if(k==='sel'){el.checked?ui.admin.sel.add(el.dataset.id):ui.admin.sel.delete(el.dataset.id);render()}
 else if(k==='selall'){const{l}=aList();l.forEach(m=>el.checked?ui.admin.sel.add(m.id):ui.admin.sel.delete(m.id));render()}
@@ -1011,7 +1021,7 @@ document.addEventListener('dragend',()=>{ui.drag=null;$$('.dg').forEach(x=>x.cla
 (async()=>{S=load();
 if(location.protocol==='file:'){route();return}
 $('#app').innerHTML=`<div class="scanw"><div class="scanc"><div class="spin"></div><h2>🐜 กำลังเชื่อมต่อทรีแอนด์ THREE ANTs…</h2><p>ระบบอาจใช้เวลาตื่น 30–60 วินาทีในครั้งแรกของวัน รอสักครู่ได้เลย</p></div></div>`;
-try{const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);
+try{const c=new AbortController(),to=setTimeout(()=>c.abort(),60000);
 const r=await fetch('/api/state',{signal:c.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw 0;
 const s=await r.json();Net.live=1;
 if(s.rev>0&&s.data){Net.rev=s.rev;S=s.data;mir()}else{const x=await API.push(0,S,cred());if(x.ok)Net.rev=x.rev}
