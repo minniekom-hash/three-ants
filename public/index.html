@@ -1011,11 +1011,12 @@ document.addEventListener('dragend',()=>{ui.drag=null;$$('.dg').forEach(x=>x.cla
 (async()=>{S=load();
 if(location.protocol==='file:'){route();return}
 $('#app').innerHTML=`<div class="scanw"><div class="scanc"><div class="spin"></div><h2>🐜 กำลังเชื่อมต่อทรีแอนด์ THREE ANTs…</h2><p>ระบบอาจใช้เวลาตื่น 30–60 วินาทีในครั้งแรกของวัน รอสักครู่ได้เลย</p></div></div>`;
-try{const c=new AbortController(),to=setTimeout(()=>c.abort(),60000);
+try{const c=new AbortController(),to=setTimeout(()=>c.abort(),15000);
 const r=await fetch('/api/state',{signal:c.signal,cache:'no-store'});clearTimeout(to);if(!r.ok)throw 0;
 const s=await r.json();Net.live=1;
 if(s.rev>0&&s.data){Net.rev=s.rev;S=s.data;mir()}else{const x=await API.push(0,S,cred());if(x.ok)Net.rev=x.rev}
-sse();setInterval(()=>fetch('/api/ping',{cache:'no-store'}).then(()=>{Net.pending.length&&flush()}).catch(()=>{Net.down=1;render()}),24e4)}catch(e){Net.live=0}
+sse();setInterval(()=>fetch('/api/ping',{cache:'no-store'}).then(()=>{Net.pending.length&&flush()}).catch(()=>{Net.down=1;render()}),24e4)}catch(e){Net.live=0;
+$('#app').innerHTML=`<div class="scanw"><div class="scanc"><div class="err">❌ เชื่อมต่อไม่ได้</div><h2>ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์</h2><p>กรุณาตรวจสอบอินเทอร์เน็ต หรือเซิร์ฟเวอร์อาจกำลังตื่น</p><button class="btn b-m lg bl" onclick="location.reload()">ลองใหม่</button><button class="btn b-gh lg bl" onclick="S=load();Net.live=0;route()">ใช้โหมด demo (ข้อมูลจะไม่บันทึก)</button></div></div>`;}
 route()})();
 </script>
 </body>
